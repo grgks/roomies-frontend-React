@@ -63,6 +63,9 @@ const ResetPasswordModal = ({ userId, disabled }: ResetPasswordModalProps) => {
                                 <input
                                     id="reset-password-input"
                                     type={showPassword ? 'text' : 'password'}
+                                    //browser avoid to do autofill with current password.
+                                    //stops Lighthouse/browser warning, recommended from MDN, Chromium, OWASP, security scanners
+                                    autoComplete="new-password"
                                     {...register('newPassword')}
                                     className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-amber-400"
                                 />
