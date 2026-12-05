@@ -18,6 +18,7 @@ export const House = z.object({
     averageRating: z.number().optional(),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
+    activeAtSearch: z.boolean(),
 });
 export type House = z.infer<typeof House>;
 
@@ -40,6 +41,7 @@ export const HouseUpdateSchema = (t: (key: string) => string) =>
         address: z.string().min(3, t('minChars3')).max(40, t('maxChars40')),
         addressNumber: z.string().min(1, t('required')).max(15, t('maxChars15')),
         apartment: z.string().min(1, t('required')),
+        activeAtSearch: z.boolean().optional(),
     })
 export type HouseUpdate = z.infer<ReturnType<typeof HouseUpdateSchema>>;
 
@@ -54,6 +56,7 @@ export const HouseFilters = PaginationParams.extend({
     roommateId: z.number().int().optional(),
     areaId: z.number().int().optional(),
     cityId: z.number().int().optional(),
+    activeAtSearch: z.boolean().optional(),
 
     // Profile-based filters
     minBudget: z.number().optional(),
