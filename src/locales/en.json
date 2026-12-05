@@ -388,6 +388,8 @@
   "editHouseProfile": "Edit house profile",
   "avg": "Avg: ",
   "offlineTitle": "You're offline",
-  "offlineMessage": "No internet connection. Your data is safe. Reconnect and the app will resume automatically."
+  "offlineMessage": "No internet connection. Your data is safe. Reconnect and the app will resume automatically.",
+  "houseVisibleInSearch": "House visible in search",
+  "houseVisibleInSearchHint": "Roommates can find your house when searching"
 
 }
