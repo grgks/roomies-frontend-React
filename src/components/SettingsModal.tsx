@@ -18,20 +18,22 @@ import {
     Eye,
     Pencil,
     User as UserIcon,
-    CircleHelp
+    CircleHelp,
+    Home
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import useAuth from '@/hooks/useAuth';
 import { getCurrentRoommate, updateRoommateMe } from '@/api/roommateApi';
+import { getMyHouse, updateHouse } from '@/api/houseApi';
 import {getMe} from '@/api/userApi';
 import { changeUserPassword, updateUserAvatar } from '@/services/userService';
 import { useTranslation } from 'react-i18next';
 import { AVATARS } from '@/utils/constants';
 import { Gender } from '@/types/enums';
 import { RoommateUpdateSchema } from '@/types';
-import type { Roommate, RoommateUpdate } from '@/types';
+import type { Roommate, RoommateUpdate, House } from '@/types';
 import {Link} from "react-router";
 import SearchSettingsSection from '@/components/search/SearchSettingsSection';
 // import ConfirmDeleteModal from "@/components/ConfirmDeleteModal.tsx";
@@ -51,7 +53,8 @@ const SettingsModal = () => {
     const [showProfileForm, setShowProfileForm] = useState(false);
     const [profileSuccess, setProfileSuccess] = useState(false);
     const [profileError, setProfileError] = useState<string | null>(null);
-
+    const [house, setHouse] = useState<House | null>(null);
+    const [houseToggleLoading, setHouseToggleLoading] = useState(false);
 
 
     const { logout, userEmail } = useAuth();
@@ -106,10 +109,12 @@ const SettingsModal = () => {
         if (open) {
             Promise.all([
                 getCurrentRoommate(),
-                getMe()
-            ]).then(([roommateData, userData]) => {
+                getMe(),
+                getMyHouse().catch(() => null)  // ο user maybe has not have house
+            ]).then(([roommateData, userData, houseData]) => {
                 setRoommate(roommateData);
                 setCurrentAvatarId(userData.avatarId);
+                setHouse(houseData);
             }).catch(() => {});
         } else {
             setShowPasswordForm(false);
@@ -119,6 +124,7 @@ const SettingsModal = () => {
             setShowProfileForm(false);
             setProfileSuccess(false);
             setProfileError(null);
+            setHouse(null);
             reset();
         }
     }, [open, reset]);
@@ -167,6 +173,25 @@ const SettingsModal = () => {
             setShowProfileForm(false);
         } catch {
             setProfileError(t('couldNotUpdateProfile'));
+        }
+    };
+
+    const onToggleHouseSearch = async () => {
+        if (!house || !roommate) return;
+        setHouseToggleLoading(true);
+        try {
+            const updated = await updateHouse(house.id, {
+                address: house.address,
+                addressNumber: house.addressNumber,
+                apartment: house.apartment,
+                numOfRooms: house.numOfRooms,
+                activeAtSearch: !house.activeAtSearch,
+            });
+            setHouse(updated);
+        } catch {
+            // silent fail
+        } finally {
+            setHouseToggleLoading(false);
         }
     };
 
@@ -406,6 +431,30 @@ const SettingsModal = () => {
                     </div>
 
                     <SearchSettingsSection />
+
+                    {/* House Search Visibility. Owner only */}
+                    {house && roommate && house.ownerId === roommate.id && (
+                        <div className="flex items-center justify-between py-2 border-t">
+                            <div className="flex items-center gap-3">
+                                <Home size={16} className="text-slate-500" />
+                                <div className="flex flex-col">
+                                    <span className="text-sm font-medium text-slate-700">{t('houseVisibleInSearch')}</span>
+                                    <span className="text-xs text-slate-400">{t('houseVisibleInSearchHint')}</span>
+                                </div>
+                            </div>
+                            <button
+                                onClick={onToggleHouseSearch}
+                                disabled={houseToggleLoading}
+                                className={`flex-shrink-0 w-11 h-6 rounded-full transition relative cursor-pointer disabled:opacity-50 ${
+                                    house.activeAtSearch ? 'bg-purple-600' : 'bg-slate-300'
+                                }`}
+                                >
+                                <span className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                                    house.activeAtSearch ? 'translate-x-5' : 'translate-x-0'
+                                }`} />
+                            </button>
+                        </div>
+                    )}
 
                     {/* Language */}
                     <div className="flex items-center justify-between py-2">
