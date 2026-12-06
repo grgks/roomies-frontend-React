@@ -1,9 +1,12 @@
 import AppRouter from "@/routes/AppRouter.tsx";
 import OfflineOverlay from "@/components/OfflineOverlay.tsx";
+import {useUmamiIdentify} from "@/hooks/useUmamiIdentify.ts";
 
 
 function App()  {
-  return (
+
+    useUmamiIdentify()
+    return (
       <>
           <OfflineOverlay />
           <AppRouter />
