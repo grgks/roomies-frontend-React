@@ -83,7 +83,8 @@ Security was a first-class concern throughout:
 - **EU data residency** - all services hosted in the EU (Amsterdam) region
 - **Additional headers** - `X-Content-Type-Options`, `Cross-Origin-Opener-Policy`, `Referrer-Policy`
 - **Password strength enforcement** - client-side Zod rules match Keycloak server-side password policy (minimum length, upper/lower/digit/special character), so users get instant feedback that mirrors what the backend will actually accept
-
+- **Permissions-Policy** - explicitly disables unused browser features (camera, microphone, geolocation, payment, USB)
+- **OWASP ZAP baseline scan** - 0 vulnerabilities found, 61 checks passed, 0 failures
 
 > For the full STRIDE Threat Model & Risk Analysis, see the [backend showcase](https://github.com/grgks/roommies-back-showcase#security). ➡️(original currently private)
 ---
@@ -103,7 +104,7 @@ The app is a fully installable Progressive Web App:
 
 ## 📜 Legal & Feedback
 
-- **Privacy Policy** (`/privacy`) - GDPR-compliant, bilingual (el/en), discloses Azure Application Insights as processor, EU data residency (Amsterdam), and cookieless telemetry approach
+- **Privacy Policy** (`/privacy`) - GDPR-compliant, bilingual (el/en), discloses Azure Application Insights and Umami Cloud as processors, EU data residency (Amsterdam), cookieless telemetry, distinct-ID disclosure for logged-in users with legitimate-interest legal basis
 - **Terms of Service** (`/terms`) - bilingual, covers acceptable use and roommate-dispute liability limitation
 - **Beta feedback form** - embedded Microsoft Forms link for users to report issues and rate the experience during beta
 
