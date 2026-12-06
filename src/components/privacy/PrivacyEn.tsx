@@ -84,7 +84,12 @@ const PrivacyEn = () => {
                             <li><strong>Railway</strong> - backend and database hosting (EU West region, Amsterdam)</li>
                             <li><strong>Azure Static Web Apps</strong> - frontend hosting</li>
                             <li><strong>Azure Application Insights</strong> - performance and error telemetry (anonymous, cookieless)</li>
-                            <li><strong>Sentry (Functional Software Inc.)</strong> - application error tracking (no PII, cookieless). Data hosted in the EU (Frankfurt). Legal basis: legitimate interest (GDPR Art. 6(1)(f)) for service reliability improvements.</li>
+                            <li><strong>Sentry (Functional Software Inc.)</strong> - application error tracking
+                                (no PII, cookieless). Data hosted in the EU (Frankfurt).
+                                Legal basis: legitimate interest (GDPR Art. 6(1)(f)) for service reliability improvements.</li>
+                            <li><strong>Umami Cloud</strong> - anonymous usage analytics (cookieless, no PII, EU data region).
+                                For logged-in users, we link sessions using an internal numeric identifier to improve the service.
+                                Legal basis: legitimate interest (GDPR Art. 6(1)(f)).</li>
                         </ul>
                         <p className="text-sm text-slate-600 mt-2">
                             All your data is stored and processed within the European Union.
