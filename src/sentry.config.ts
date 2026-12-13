@@ -69,6 +69,7 @@ export function initSentry() {
     Sentry.init({
         dsn: SENTRY_DSN,
         environment: SENTRY_ENVIRONMENT,
+        release: `roomies-frontend@${__APP_VERSION__}`,   // ties every error to the deployed version. Name prefix keeps it distinct from backend releases
 
         //PII protection
         sendDefaultPii: false,          // No IP addresses, no user context by default
