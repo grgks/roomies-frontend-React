@@ -108,3 +108,12 @@ export const GenderPreference = {
     NO_PREFERENCE: 'NO_PREFERENCE',
 } as const;
 export type GenderPreference = typeof GenderPreference[keyof typeof GenderPreference];
+
+// InquiryStatus
+export const InquiryStatus = {
+    PENDING: 'PENDING',
+    OPEN: 'OPEN',
+    DECLINED: 'DECLINED',
+    CLOSED: 'CLOSED',
+} as const;
+export type InquiryStatus = typeof InquiryStatus[keyof typeof InquiryStatus];
