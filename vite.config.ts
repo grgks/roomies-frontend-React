@@ -3,6 +3,12 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readFileSync } from 'node:fs'
+
+// Single source of truth for the app version. Bumped with `npm version <x> --no-git-tag-version`
+const { version } = JSON.parse(
+    readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8')
+) as { version: string }
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -51,5 +57,6 @@ export default defineConfig({
     },
     define: {
         global: 'globalThis',
+        __APP_VERSION__: JSON.stringify(version),   // define is plain text replacement. Without stringify it would inject 1.0.0 as code, not a string
     },
 })
