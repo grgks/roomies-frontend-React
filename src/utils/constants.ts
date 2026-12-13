@@ -44,4 +44,8 @@ export const PRIVACY_POLICY_LAST_UPDATED = {
 };
 
 export const APPLICATION_EMAIL = "theroomiesprod@outlook.com";
-export const CREATOR_GITHUB_URL = "github.com/grgks";
+export const CREATOR_GITHUB_URL = "https://github.com/grgks";   // full URL. used as href
+
+export const CREATOR_GITHUB_LABEL = "github.com/grgks";         // display text (Contact page)
+
+export const CREATOR_LINKEDIN_URL = "https://www.linkedin.com/in/giorgos-k-dev/";   // full URL. used directly as href

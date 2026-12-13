@@ -1,3 +1,6 @@
+import {CREATOR_GITHUB_URL, CREATOR_LINKEDIN_URL} from "@/utils/constants.ts";
+
+
 const AboutEn = () => {
     return (
         <div className="min-h-screen bg-slate-50 py-12 px-4">
@@ -47,11 +50,11 @@ const AboutEn = () => {
                         ISC2 CC · AZ-900 · Coding Factory AUEB.
                     </p>
                     <div className="flex gap-4">
-                        <a href="https://github.com/grgks" target="_blank" rel="noopener noreferrer"
+                        <a href={CREATOR_GITHUB_URL} target="_blank" rel="noopener noreferrer"
                            className="text-sm text-indigo-600 hover:text-indigo-800 transition font-medium" aria-label="GitHub">
                             GitHub →
                         </a>
-                        <a href="https://www.linkedin.com/in/giorgos-k-882332360/" target="_blank" rel="noopener noreferrer"
+                        <a href={CREATOR_LINKEDIN_URL} target="_blank" rel="noopener noreferrer"
                            className="text-sm text-indigo-600 hover:text-indigo-800 transition font-medium" aria-label="LinkedIn">
                             LinkedIn →
                         </a>

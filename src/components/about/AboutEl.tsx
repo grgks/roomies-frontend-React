@@ -1,3 +1,6 @@
+import {CREATOR_GITHUB_URL, CREATOR_LINKEDIN_URL} from "@/utils/constants.ts";
+
+
 const AboutEl = () => {
     return (
         <div className="min-h-screen bg-slate-50 py-12 px-4">
@@ -7,7 +10,7 @@ const AboutEl = () => {
                 <div>
                     <h1 className="text-3xl font-bold text-slate-800 mb-2">Σχετικά με το Roommies</h1>
                     <p className="text-sm text-slate-600 leading-relaxed">
-                        Το Roomies είναι μια full-stack πλατφόρμα διαχείρισης συγκατοίκησης, σχεδιασμένη για να απλοποιεί τη ζωή σε κοινόχρηστο χώρο.
+                        Το RoomMies είναι μια full-stack πλατφόρμα διαχείρισης συγκατοίκησης, σχεδιασμένη για να απλοποιεί τη ζωή σε κοινόχρηστο χώρο.
                         Από τη διαχείριση εξόδων και εργασιών μέχρι την επικοινωνία σε πραγματικό χρόνο και τις προσκλήσεις σπιτιού.
                         Όλα όσα χρειάζεται ένα κοινόχρηστο νοικοκυριό, σε ένα μέρος.
                     </p>
@@ -18,7 +21,7 @@ const AboutEl = () => {
                     <h2 className="text-lg font-semibold text-slate-700 mb-3">Τι μπορείς να κάνεις</h2>
                     <ul className="flex flex-col gap-2 text-sm text-slate-600 list-disc list-inside">
                         <li>Δημιούργησε ή εντάξου σε σπίτι και διαχειρίσου τους συγκατοίκους σου</li>
-                        <li>Παρακολούθηση κοινών εξόδων με αυτόματο υπολογισμό μερίδιου</li>
+                        <li>Παρακολούθηση κοινών εξόδων με αυτόματο υπολογισμό μεριδίου</li>
                         <li>Ανάθεση και διαχείριση οικιακών εργασιών</li>
                         <li>Αποστολή ομαδικών ή ιδιωτικών μηνυμάτων σε πραγματικό χρόνο</li>
                         <li>Αξιολόγηση συγκατοίκων σε πολλαπλές κατηγορίες</li>
@@ -47,11 +50,11 @@ const AboutEl = () => {
                         ISC2 CC · AZ-900 · Coding Factory AUEB.
                     </p>
                     <div className="flex gap-4">
-                        <a href="https://github.com/grgks" target="_blank" rel="noopener noreferrer"
+                        <a href={CREATOR_GITHUB_URL} target="_blank" rel="noopener noreferrer"
                            className="text-sm text-indigo-600 hover:text-indigo-800 transition font-medium" aria-label="GitHub">
                             GitHub →
                         </a>
-                        <a href="https://www.linkedin.com/in/giorgos-k-882332360/" target="_blank" rel="noopener noreferrer"
+                        <a href={CREATOR_LINKEDIN_URL} target="_blank" rel="noopener noreferrer"
                            className="text-sm text-indigo-600 hover:text-indigo-800 transition font-medium" aria-label="LinkedIn">
                             LinkedIn →
                         </a>

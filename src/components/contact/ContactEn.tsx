@@ -1,4 +1,4 @@
-import {APPLICATION_EMAIL, CREATOR_GITHUB_URL} from "@/utils/constants.ts";
+import {APPLICATION_EMAIL, CREATOR_GITHUB_URL, CREATOR_GITHUB_LABEL, CREATOR_LINKEDIN_URL} from "@/utils/constants.ts";
 
 const ContactEn = () => {
     return (
@@ -26,18 +26,18 @@ const ContactEn = () => {
                         </div>
                     </a>
 
-                    <a href="https://github.com/grgks" target="_blank" rel="noopener noreferrer"
+                    <a href={CREATOR_GITHUB_URL} target="_blank" rel="noopener noreferrer"
                        className="flex items-center gap-4 p-4 bg-white rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition group" aria-label="GitHub">
                         <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 text-lg">
                             🐙
                         </div>
                         <div>
                             <p className="text-sm font-semibold text-slate-700 group-hover:text-slate-900 transition">GitHub</p>
-                            <p className="text-xs text-slate-400">{CREATOR_GITHUB_URL}</p>
+                            <p className="text-xs text-slate-400">{CREATOR_GITHUB_LABEL}</p>
                         </div>
                     </a>
 
-                    <a href="https://www.linkedin.com/in/giorgos-k-882332360/" target="_blank" rel="noopener noreferrer"
+                    <a href={CREATOR_LINKEDIN_URL} target="_blank" rel="noopener noreferrer"
                        className="flex items-center gap-4 p-4 bg-white rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition group" aria-label="LinkedIn">
                         <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-lg">
                             💼
