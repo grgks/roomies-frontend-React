@@ -78,16 +78,7 @@ const AiReportCard = ({ houseId }: AiReportCardProps) => {
 
     return (
         <div className="absolute" style={{ top: '25%', left: '50%', transform: 'translateX(-50%)', zIndex: 10 }}>
-            {!open ? (
-                <button
-                    onClick={handleOpen}
-                    className="flex items-center gap-2 bg-yellow-400/90 hover:bg-yellow-500/90 text-slate-800 font-semibold text-sm px-4 py-2 rounded-full shadow-lg transition"
-                >
-                    <Lightbulb size={16} />
-                    {t('generateReport')}
-                </button>
-            ) : (
-                <div ref={cardRef} className="bg-white/90 backdrop-blur-md rounded-2xl p-5 min-w-[300px] max-w-[400px] max-h-[50vh] overflow-y-auto shadow-lg">
+            <div ref={cardRef} className="bg-white/90 backdrop-blur-md rounded-2xl p-5 min-w-[300px] max-w-[400px] max-h-[50vh] overflow-y-auto shadow-lg">
                     <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
                             <Lightbulb size={18} className="text-yellow-500" />
@@ -137,7 +128,6 @@ const AiReportCard = ({ houseId }: AiReportCardProps) => {
                         </p>
                     )}
                 </div>
-            )}
         </div>
     );
 };
