@@ -7,8 +7,10 @@ import { getMyHousePreferences, getHouseProfile } from '@/api/searchApi';
 import HousePhotoGallery from '@/components/HousePhotoGallery';
 import HouseFilterPanel, { type HouseFilterValues } from '@/components/HouseFilterPanel';
 import HouseCharacteristics from '@/components/HouseCharacteristics';
-import { getMyOutgoingInvitations, sendInvitation } from '@/api/invitationApi';
-import type { House } from '@/types';
+import { getMyInquiries } from '@/api/inquiryApi';
+import InquiryModal from '@/components/InquiryModal';
+import type { House, Inquiry } from '@/types';
+import { InquiryStatus } from '@/types/enums';
 import type { HouseFilters } from '@/types/houseSchemas';
 import type { HouseProfile } from '@/types/searchSchemas';
 import useAuth from '@/hooks/useAuth';
@@ -31,9 +33,10 @@ const SearchHousesPage = () => {
     const [houses, setHouses] = useState<House[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [requestedHouseIds, setRequestedHouseIds] = useState<Set<number>>(new Set());
     const [expandedHouseId, setExpandedHouseId] = useState<number | null>(null);
-    const [sending, setSending] = useState<number | null>(null);
+
+    // my inquiries keyed by house: decides what the action cell shows
+    const [inquiryByHouse, setInquiryByHouse] = useState<Map<number, Inquiry>>(new Map());
 
     // Profile data for characteristic icons
     const [profiles, setProfiles] = useState<Record<number, HouseProfile>>({});
@@ -70,15 +73,13 @@ const SearchHousesPage = () => {
     };
 
     const doSearch = async (filters: HouseFilters) => {
-        const [housesRes, outgoing] = await Promise.all([
+        const [housesRes, inquiries] = await Promise.all([
             searchHouses(filters) as unknown as PagedResponse<House>,
-            getMyOutgoingInvitations({ pageSize: 100}),
+            getMyInquiries(),
         ]);
         const houseList = housesRes.data ?? [];
         setHouses(houseList);
-        setRequestedHouseIds(new Set(
-            outgoing.filter(inv => inv.status === 'PENDING').map(inv => inv.houseId)
-        ));
+        setInquiryByHouse(new Map(inquiries.map(inq => [inq.houseId, inq])));
         await fetchProfiles(houseList);
     };
 
@@ -141,19 +142,26 @@ const SearchHousesPage = () => {
         }
     };
 
-    const handleRequestToJoin = async (house: House) => {
-        if (!roommateId) return;
-        setSending(house.id);
-        try {
-            await sendInvitation({ receiverId: house.ownerId, houseId: house.id });
-            setRequestedHouseIds(prev => new Set(prev).add(house.id));
-        } catch (error: unknown) {
-            if ((error as { response?: { status: number } })?.response?.status === 409) {
-                setRequestedHouseIds(prev => new Set(prev).add(house.id));
-            }
-        } finally {
-            setSending(null);
+    // action cell: own house -> nothing, ongoing -> open thread,
+    // anything else -> start or restart (backend enforces the decline cooldown)
+    const renderAction = (house: House) => {
+        if (house.ownerId === roommateId) return null;
+
+        const inq = inquiryByHouse.get(house.id);
+
+        if (inq && (inq.status === InquiryStatus.PENDING || inq.status === InquiryStatus.OPEN)) {
+            return (
+                <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={e => { e.stopPropagation(); navigate(`/inquiries/${inq.id}`); }}
+                >
+                    {t('viewConversation')}
+                </Button>
+            );
         }
+
+        return <InquiryModal houseId={house.id} recipientId={house.ownerId} />;
     };
 
     //render
@@ -229,18 +237,7 @@ const SearchHousesPage = () => {
 
                                     {/* Action */}
                                     <td className="px-5 py-3 text-right">
-                                        {requestedHouseIds.has(house.id) ? (
-                                            <span className="text-xs text-green-600 font-medium">{t('requestSent')} ✅</span>
-                                        ) : (
-                                            <Button
-                                                id={`request-join-btn-${house.id}`}
-                                                size="sm"
-                                                disabled={sending === house.id}
-                                                onClick={e => { e.stopPropagation(); handleRequestToJoin(house); }}
-                                            >
-                                                {sending === house.id ? t('sending') : t('requestToJoin')}
-                                            </Button>
-                                        )}
+                                        {renderAction(house)}
                                     </td>
                                 </tr>
 
