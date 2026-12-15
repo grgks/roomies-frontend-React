@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, X, MessageCircle, Receipt, Mail } from 'lucide-react';
+import { Bell, X, MessageCircle, Receipt, Mail, MessagesSquare } from 'lucide-react';
 import useNotifications from '@/hooks/useNotifications';
 import type { Notification } from '@/context/NotificationContext';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +10,10 @@ const getNotificationRoute = (notification: Notification): string => {
         case 'NEW_MESSAGE':       return '/messages';
         case 'NEW_EXPENSE_SPLIT': return '/expenses';
         case 'NEW_INVITATION':    return '/invitations';
+        // referenceId = inquiry id for all three inquiry types
+        case 'NEW_INQUIRY':
+        case 'INQUIRY_ACCEPTED':
+        case 'INQUIRY_MESSAGE':   return `/inquiries/${notification.referenceId}`;
         default:                  return '/dashboard';
     }
 };
@@ -19,6 +23,9 @@ const getNotificationIcon = (type: Notification['type']) => {
         case 'NEW_MESSAGE':       return <MessageCircle size={14} className="text-purple-500" />;
         case 'NEW_EXPENSE_SPLIT': return <Receipt size={14} className="text-green-500" />;
         case 'NEW_INVITATION':    return <Mail size={14} className="text-blue-500" />;
+        case 'NEW_INQUIRY':
+        case 'INQUIRY_ACCEPTED':
+        case 'INQUIRY_MESSAGE':   return <MessagesSquare size={14} className="text-amber-500" />;
     }
 };
 
