@@ -95,7 +95,7 @@ const InquiriesTab = () => {
         load();
     }, [roommateId, houseId]);
 
-    if (loading) return <LoadingSpinner />;
+    if (loading) return <LoadingSpinner fullScreen={false} />;
 
     // pending where I am the recipient (awaiting MY response)
     const pendingIncoming = inquiries.filter(

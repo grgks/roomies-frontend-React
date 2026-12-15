@@ -18,10 +18,12 @@ const InvitationsPage = () => {
                             <TabsTrigger value="inquiries">{t('conversations')}</TabsTrigger>
                             <TabsTrigger value="invitations">{t('invitations')}</TabsTrigger>
                         </TabsList>
-                        <TabsContent value="inquiries" className="flex flex-col gap-6 mt-4">
+                        {/* forceMount: both tabs mount once and keep their data, so switching is instant (no refetch, no spinner).
+                            Radix doesn't hide a force-mounted inactive tab, so we hide it via its data-state */}
+                        <TabsContent value="inquiries" forceMount className="flex flex-col gap-6 mt-4 data-[state=inactive]:hidden">
                             <InquiriesTab />
                         </TabsContent>
-                        <TabsContent value="invitations" className="flex flex-col gap-6 mt-4">
+                        <TabsContent value="invitations" forceMount className="flex flex-col gap-6 mt-4 data-[state=inactive]:hidden">
                             <InvitationsTab />
                         </TabsContent>
                     </Tabs>

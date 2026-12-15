@@ -100,7 +100,6 @@ const InvitationsTab = () => {
     const handleOpenRatingModal = async (roommateId: number, name: string, invHouseId: number) => {
         setSelectedRoommate({ id: roommateId, firstname: name, lastname: '' } as Roommate);
         setModalOpen(true);
-        setSelectedHouseId(invHouseId);
         setSelectedHouseId(invHouseId !== houseId ? invHouseId : null);
         try {
             const cats = await getAverageScoreForRoommateIdByCategory(roommateId);
@@ -118,7 +117,7 @@ const InvitationsTab = () => {
         }
     };
 
-    if (loading) return <LoadingSpinner />;
+    if (loading) return <LoadingSpinner fullScreen={false} />;
 
     const isOwner = roommateId === houseOwnerId;
 
