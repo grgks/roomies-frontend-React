@@ -15,7 +15,11 @@ const Footer = () => {
                     className="max-w-6xl mx-auto px-6 py-4 text-white text-sm flex flex-col md:flex-row justify-between items-center gap-3">
 
                     {/*// <!-- LEFT -->*/}
-                    <p className="opacity-70">{t('copyright')} {currentYear}</p>
+                    {/* Version shown so bug screenshots reveal which build the user runs . PWA may serve a cached one */}
+                    <p className="opacity-70">
+                        {t('copyright')} {currentYear}
+                        <span className="ml-2 text-xs opacity-60">· v{__APP_VERSION__}</span>
+                    </p>
 
                     {/*// <!-- CENTER NAV -->*/}
                     <div className="flex flex-col items-center gap-2">
