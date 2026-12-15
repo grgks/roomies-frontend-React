@@ -6,10 +6,13 @@ import {
     getUnreadCount,
     markAsRead as apiMarkAsRead,
     markAllAsRead as apiMarkAllAsRead,
-    type NotificationDTO
+    type NotificationDTO,
+    type NotificationType,
 } from '@/api/notificationApi';
 
-export type NotificationType = 'NEW_MESSAGE' | 'NEW_INVITATION' | 'NEW_EXPENSE_SPLIT';
+// re-export: existing imports from the context keep working
+export type { NotificationType };
+
 
 export interface Notification {
     id: number | null;

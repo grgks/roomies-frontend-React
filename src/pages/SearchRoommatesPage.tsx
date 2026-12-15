@@ -4,15 +4,19 @@ import PageTable from '@/components/PageTable';
 import { Button } from '@/components/ui/button';
 import useAuth from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
-import { inviteRoommate, searchRoommatesWithScores } from '@/services/roommateService';
+import { searchRoommatesWithScores } from '@/services/roommateService';
 import { getMyRoommatePreferences, getRoommateProfile } from '@/api/searchApi';
+import { getMyHouse } from '@/api/houseApi';
+import { getMyInquiries } from '@/api/inquiryApi';
 import RoommateFilterPanel, { type RoommateFilterValues } from '@/components/RoommateFilterPanel';
 import RoommateCharacteristics from '@/components/RoommateCharacteristics';
+import InquiryModal from '@/components/InquiryModal';
 import usePageTitle from '@/hooks/usePageTitle';
 import { useTranslation } from 'react-i18next';
 import { AVATARS } from '@/utils/constants';
-import type { RoommateSearch, RoommateFilters } from '@/types';
+import type { RoommateSearch, RoommateFilters, Inquiry } from '@/types';
 import type { RoommateProfile } from '@/types/searchSchemas';
+import { InquiryStatus } from '@/types/enums';
 
 const EMPTY_FILTERS: RoommateFilterValues = {
     firstname: '', lastname: '',
@@ -21,17 +25,21 @@ const EMPTY_FILTERS: RoommateFilterValues = {
 };
 
 const SearchRoommatesPage = () => {
-    const { houseId } = useAuth();
+    const { houseId, roommateId } = useAuth();
     const navigate = useNavigate();
     const { t } = useTranslation();
 
     // Data state
     const [roommates, setRoommates] = useState<RoommateSearch[]>([]);
     const [loading, setLoading] = useState(false);
-    const [invitedIds, setInvitedIds] = useState<Set<number>>(new Set());
-    const [sending, setSending] = useState<number | null>(null);
     const [scores, setScores] = useState<Record<number, number>>({});
     const [sortByRating, setSortByRating] = useState(false);
+
+    // only the owner approaches roommates. a plain member would get 403 from the backend
+    const [isOwner, setIsOwner] = useState(false);
+
+    // my inquiries for my house, keyed by the other participant
+    const [inquiryByRoommate, setInquiryByRoommate] = useState<Map<number, Inquiry>>(new Map());
 
     // Pagination state
     const [page, setPage] = useState(0);
@@ -83,6 +91,18 @@ const SearchRoommatesPage = () => {
         setProfiles(prev => ({ ...prev, ...map }));
     };
 
+    // ownership + existing conversations: independent of filters, loaded once
+    const loadOwnerContext = async () => {
+        if (!houseId) return;
+        const [myHouse, inquiries] = await Promise.all([getMyHouse(), getMyInquiries()]);
+        setIsOwner(myHouse.ownerId === roommateId);
+        setInquiryByRoommate(new Map(
+            inquiries
+                .filter(inq => inq.houseId === houseId)
+                .map(inq => [inq.initiatorId === roommateId ? inq.recipientId : inq.initiatorId, inq])
+        ));
+    };
+
     // Fresh search (page 0). replaces results
     const doSearch = async (filters: RoommateFilters) => {
         activeFiltersRef.current = filters;
@@ -131,7 +151,7 @@ const SearchRoommatesPage = () => {
                     setFilterValues(initial);
                 }
 
-                await doSearch({});
+                await Promise.all([doSearch({}), loadOwnerContext()]);
             } finally {
                 setLoading(false);
             }
@@ -162,17 +182,23 @@ const SearchRoommatesPage = () => {
         }
     };
 
-    const handleInvite = async (roommate: RoommateSearch) => {
-        if (!houseId) return;
-        setSending(roommate.id);
-        try {
-            await inviteRoommate(roommate.id, houseId);
-            setInvitedIds(prev => new Set(prev).add(roommate.id));
-        } catch {
-            // Could not send invite
-        } finally {
-            setSending(null);
+    // action cell: not owner / myself -> nothing, ongoing -> open thread,
+    // anything else -> start or restart (backend enforces the decline cooldown)
+    const renderAction = (roommate: RoommateSearch) => {
+        if (!isOwner || !houseId || roommate.id === roommateId) return null;
+
+        const inq = inquiryByRoommate.get(roommate.id);
+
+        if (inq && (inq.status === InquiryStatus.PENDING || inq.status === InquiryStatus.OPEN)) {
+            return (
+                <Button size="sm" variant="outline" onClick={() => navigate(`/inquiries/${inq.id}`)}>
+                    {t('viewConversation')}
+                </Button>
+            );
         }
+
+        // owner already has one house: no house picker needed
+        return <InquiryModal houseId={houseId} recipientId={roommate.id} />;
     };
 
     // Sort
@@ -241,17 +267,7 @@ const SearchRoommatesPage = () => {
                                         {scores[roommate.id] ? `⭐ ${scores[roommate.id].toFixed(1)}` : '—'}
                                     </td>
                                     <td className="px-5 py-3 text-right">
-                                        {invitedIds.has(roommate.id) ? (
-                                            <span className="text-xs text-green-600 font-medium">
-                                                {t('invited')} ✅
-                                            </span>
-                                        ) : (
-                                            <Button size="sm"
-                                                    disabled={sending === roommate.id}
-                                                    onClick={() => handleInvite(roommate)}>
-                                                {sending === roommate.id ? t('sending') : t('invite')}
-                                            </Button>
-                                        )}
+                                        {renderAction(roommate)}
                                     </td>
                                 </tr>
                             );

@@ -1,6 +1,5 @@
 import { searchRoommatesForInvite } from '@/api/roommateApi';
 import type { RoommateSearch, RoommateFilters } from '@/types';
-import { sendInvitation } from "@/api/invitationApi.ts";
 
 export interface RoommateSearchResult {
     roommates: RoommateSearch[];
@@ -30,9 +29,9 @@ export const searchRoommatesWithScores = async (
     };
 };
 
-export const inviteRoommate = async (
-    roommateId: number,
-    houseId: number
-): Promise<void> => {
-    await sendInvitation({ receiverId: roommateId, houseId });
-};
+// export const inviteRoommate = async (
+//     roommateId: number,
+//     houseId: number
+// ): Promise<void> => {
+//     await sendInvitation({ receiverId: roommateId, houseId });
+// };

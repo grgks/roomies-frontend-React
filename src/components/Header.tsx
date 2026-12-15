@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {LogOut, Menu, X, Bell, ShieldCheck} from "lucide-react";
 import RoomiesLogo from "./RoomiesLogo";
@@ -8,13 +8,32 @@ import SettingsModal from "@/components/SettingsModal.tsx";
 import  useNotifications  from "@/hooks/useNotifications";
 import NotificationPanel from '@/components/NotificationPanel';
 import {useTranslation} from "react-i18next";
+import { getMyInquiries } from "@/api/inquiryApi";
+import { InquiryStatus } from "@/types/enums";
 
 const Header = () => {
     const { t } = useTranslation();
     const [menuOpen, setMenuOpen] = useState(false);
-    const { logout, userEmail, avatarId, isAdmin} = useAuth();
-    const { unreadCount } = useNotifications();
+    const { logout, userEmail, avatarId, isAdmin, roommateId } = useAuth();
+    const { unreadCount, notifications } = useNotifications();
     const [notifOpen, setNotifOpen] = useState(false);
+
+    // pending inquiries awaiting MY response: a to-do count, not an unread count,
+    // so it only drops on accept/decline, not when the notification is read
+    const [pendingInquiries, setPendingInquiries] = useState(0);
+
+    // refetch when a new inquiry notification arrives over WebSocket;
+    // every page mounts its own Header, so navigation refreshes it too
+    const inquiryNotifCount = notifications.filter(n => n.type === 'NEW_INQUIRY').length;
+
+    useEffect(() => {
+        if (!roommateId) return;
+        getMyInquiries()
+            .then(list => setPendingInquiries(
+                list.filter(inq => inq.status === InquiryStatus.PENDING && inq.recipientId === roommateId).length
+            ))
+            .catch(() => {});
+    }, [roommateId, inquiryNotifCount]);
 
     const BellButton = (
         <div className="relative">
@@ -69,7 +88,18 @@ const Header = () => {
                             className="block md:inline text-white font-bold hover:underline hover:underline-offset-4"
                             onClick={() => setMenuOpen(false)}
                         >
-                            {t(label.toLowerCase())}
+                            {/* relative wrapper: the badge anchors to the word, not the full-width mobile row */}
+                            <span className="relative">
+                                {t(label.toLowerCase())}
+                                {/* absolute: overlays the corner like the bell badge, takes no layout space */}
+                                {to === '/invitations' && pendingInquiries > 0 && (
+                                    <span
+                                        className="absolute -top-2 -right-4 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center"
+                                        aria-label={`${pendingInquiries} pending`}>
+                                        {pendingInquiries > 9 ? '9+' : pendingInquiries}
+                                    </span>
+                                )}
+                            </span>
                         </Link>
                     ))}
 
@@ -105,10 +135,10 @@ const Header = () => {
                     </div>
                     <div className="hidden md:flex items-center space-x-3 px-3 py-2 rounded-xl ml-10 shrink-0"
                          style={{
-                        background: 'rgba(255, 255, 255, 0.1)',
-                        backdropFilter: 'blur(10px)',
-                        border: '1px solid rgba(255, 255, 255, 0.2)'
-                    }}>
+                             background: 'rgba(255, 255, 255, 0.1)',
+                             backdropFilter: 'blur(10px)',
+                             border: '1px solid rgba(255, 255, 255, 0.2)'
+                         }}>
                         {avatarId ? (
                             <img
                                 src={AVATARS.find(a => a.id === avatarId)?.url}

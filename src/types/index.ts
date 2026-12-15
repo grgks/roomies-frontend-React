@@ -13,6 +13,7 @@ export * from './expenseSchemas';
 export * from './invitationSchemas';
 export * from './ratingSchemas';
 export * from './messageSchemas';
+export * from './inquirySchemas';
 export * from './staticSchemas';
 export * from './commonSchemas';
 export * from './adminSchemas';

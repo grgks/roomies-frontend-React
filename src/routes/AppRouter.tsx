@@ -19,6 +19,7 @@ const SearchRoommatesPage = lazy(() => import('@/pages/SearchRoommatesPage'));
 const RoommateListPage = lazy(() => import('@/pages/RoommateListPage'));
 const MessageListPage = lazy(() => import('@/pages/MessageListPage'));
 const MessageViewPage = lazy(() => import('@/pages/MessageViewPage'));
+const InquiryChatPage = lazy(() => import('@/pages/InquiryChatPage'));
 const RatingPage = lazy(() => import('@/pages/RatingPage'));
 const TaskPage = lazy(() => import('@/pages/TaskPage'));
 const PrivacyPage = lazy(() => import('@/pages/PrivacyPage'));
@@ -88,6 +89,9 @@ const AppRouter = () => {
 
             <Route path="/invitations" element={
             <ProtectedRoute><InvitationPage /></ProtectedRoute>} />
+
+            <Route path="/inquiries/:id" element={
+                <ProtectedRoute><InquiryChatPage /></ProtectedRoute>} />
 
             <Route path="/roommates/search" element={
                 <ProtectedRoute><SearchRoommatesPage /></ProtectedRoute>
