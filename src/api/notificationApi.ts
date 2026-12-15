@@ -1,8 +1,13 @@
 import axiosInstance from '@/services/axiosInstance';
 
+// single source of truth: mirrors backend NotificationType enum
+export type NotificationType =
+    | 'NEW_MESSAGE' | 'NEW_INVITATION' | 'NEW_EXPENSE_SPLIT'
+    | 'NEW_INQUIRY' | 'INQUIRY_ACCEPTED' | 'INQUIRY_MESSAGE';
+
 export interface NotificationDTO {
     id: number;
-    type: 'NEW_MESSAGE' | 'NEW_INVITATION' | 'NEW_EXPENSE_SPLIT';
+    type: NotificationType;
     message: string;
     referenceId: number;
     isRead: boolean;
