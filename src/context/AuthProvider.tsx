@@ -4,8 +4,16 @@ import keycloak from '../services/keycloakService';
 import axiosInstance from "@/services/axiosInstance.ts";
 import {initializeUser} from "@/services/userService.ts";
 import {getMe} from "@/api/userApi.ts";
+import type { KeycloakTokenParsed } from 'keycloak-js';
 
-
+// JWT exp/iat are absolute epoch seconds, but cookie max-age needs a duration.
+// exp - iat: both set by Keycloak, so a wrong clock on the user's device doesn't matter.
+// Falls back when a claim is missing or the result is not positive (e.g. offline tokens with exp 0).
+const tokenLifetimeSeconds = (parsed: KeycloakTokenParsed | undefined, fallback: number): number => {
+    if (!parsed?.exp || !parsed?.iat) return fallback;
+    const lifetime = parsed.exp - parsed.iat;
+    return lifetime > 0 ? lifetime : fallback;
+};
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -38,27 +46,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     return;
                 }
 
-                // Send token directly to backend -> backend sets httpOnly cookies
-                const code = new URLSearchParams(window.location.search).get('code');
-                const codeVerifier = sessionStorage.getItem('kc-pkce-code-verifier');
-
-                if (code && codeVerifier) {
-                    try {
-                        await axiosInstance.post('/api/auth/callback', {
-                            code,
-                            redirectUri: window.location.origin,
-                            codeVerifier,
-                        });
-                    } catch {
-                        // cookies may already exist from previous session
-                    }
-                } else if (keycloak.token) {
+                // keycloak-js already exchanged the code (PKCE) during init -> send the token to backend, which sets httpOnly cookies
+                if (keycloak.token) {
                     try {
                         await axiosInstance.post('/api/auth/token', {
                             accessToken: keycloak.token,
                             refreshToken: keycloak.refreshToken,
-                            expiresIn: keycloak.tokenParsed?.exp ?? 300,
-                            refreshExpiresIn: 1800,
+                            expiresIn: tokenLifetimeSeconds(keycloak.tokenParsed, 300),
+                            refreshExpiresIn: tokenLifetimeSeconds(keycloak.refreshTokenParsed, 1800),
                         });
                     } catch {
                         // ignore
