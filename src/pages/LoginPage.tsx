@@ -5,10 +5,15 @@ import usePageTitle from "@/hooks/usePageTitle.ts";
 import useInstallPrompt from "@/hooks/useInstallPrompt.ts";
 import {useState} from "react";
 import {Download, Share} from "lucide-react";
+import { useLocation } from "react-router-dom";
 
 
 const LoginPage = () => {
-    const { login } = useAuth();
+    // the page renders before auth init finishes (fast LCP), but keycloak.login()/register() need init done
+    const { login, isLoading } = useAuth();
+    const location = useLocation();
+    // page the user asked for before ProtectedRoute/AdminRoute sent them here; AuthProvider.login validates it
+    const returnTo = (location.state as { from?: string } | null)?.from;
 
     const { isInstalled, isIOS, canInstall, promptInstall } = useInstallPrompt();
     const [showIOSHint, setShowIOSHint] = useState(false);
@@ -87,14 +92,16 @@ const LoginPage = () => {
                 </p>
                 <div className="flex flex-col gap-3 w-full">
                     <button
-                        onClick={login}
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-8 py-3 rounded-lg transition w-full"
+                        onClick={() => login(returnTo)}
+                        disabled={isLoading}
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-8 py-3 rounded-lg transition w-full disabled:opacity-60 disabled:cursor-wait"
                     >
                         {t('login')}
                     </button>
                     <button
                         onClick={register}
-                        className="bg-white/30 hover:bg-white/40 text-purple-700 font-semibold px-8 py-3 rounded-lg transition w-full border border-white/50"
+                        disabled={isLoading}
+                        className="bg-white/30 hover:bg-white/40 text-purple-700 font-semibold px-8 py-3 rounded-lg transition w-full border border-white/50 disabled:opacity-60 disabled:cursor-wait"
                     >
                         {t('createAccount')}
                     </button>

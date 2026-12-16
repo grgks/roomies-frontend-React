@@ -10,7 +10,7 @@ interface AuthContextType {
     avatarId: string | null;
     isAdmin: boolean;
     isSuperAdmin: boolean;
-    login: () => void;
+    login: (returnTo?: string) => void;
     logout: () => void;
     refreshAuth: () => Promise<void>;
 }
