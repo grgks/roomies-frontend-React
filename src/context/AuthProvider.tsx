@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AuthContext } from './AuthContext.ts';
-import keycloak from '../services/keycloakService';
+import keycloak, { initKeycloak } from '../services/keycloakService';
 import axiosInstance from "@/services/axiosInstance.ts";
 import {initializeUser} from "@/services/userService.ts";
 import {getMe} from "@/api/userApi.ts";
@@ -28,21 +28,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
     useEffect(() => {
+        // StrictMode runs this effect twice in dev: the first run is cleaned up (cancelled = true) and stops
+        // after the shared init, so the API calls below run once and a stale run can't end loading early
+        let cancelled = false;
+
         const initAuth = async () => {
             try {
                 const authenticated = await Promise.race([
-                    keycloak.init({
-                        onLoad: 'check-sso',
-                        silentCheckSsoRedirectUri:
-                            window.location.origin + '/silent-check-sso.html',
-                        pkceMethod: 'S256',
-                    }),
+                    initKeycloak(),
                     new Promise<boolean>((_, reject) =>
                         setTimeout(() => reject(new Error('Auth timeout')), 10000)
                     ),
                 ]);
 
-                if (!authenticated) {
+                if (cancelled || !authenticated) {
                     return;
                 }
 
@@ -108,15 +107,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             } catch (error) {
                 console.error('Auth initialization failed:', error);
             } finally {
-                setIsLoading(false);
+                if (!cancelled) setIsLoading(false);
             }
         };
 
         initAuth();
+        return () => { cancelled = true; };
     }, []);
-    const login = () => keycloak.login({
-            redirectUri: window.location.origin + '/callback',
-        });
+
+    // Keycloak sends the user straight back to the page they wanted (keycloak-js strips the #code itself).
+    // Only same-site relative paths: "/expenses" yes, "//evil.com" or "/\evil.com" no (browsers read those as another host).
+    // Defense in depth: origin is prefixed anyway and Keycloak checks Valid redirect URIs.
+    const login = (returnTo?: string) => {
+        const safePath = returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') && !returnTo.startsWith('/\\')
+            ? returnTo
+            : '/';
+        keycloak.login({ redirectUri: window.location.origin + safePath });
+    };
 
     const logout = async () => {
         await axiosInstance.post('/api/auth/logout');

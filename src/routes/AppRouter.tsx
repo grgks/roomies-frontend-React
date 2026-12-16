@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import useAuth from "@/hooks/useAuth.ts";
 import LoadSpinner from "@/components/LoadSpinner.tsx";
 import useScrollToTop from "@/hooks/useScrollToTop.ts";
@@ -33,30 +33,56 @@ const AdminRoommatesWithoutHousePage = lazy(() => import('@/pages/AdminRoommates
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const SearchProfileSetupPage = lazy(() => import('@/pages/SearchProfileSetupPage'));
 
-// if authenticated -> show component
-// if not -> go to /login , /NotFoundPage
+/**
+ * Guards pages that need a logged-in user with a roommate profile.
+ * - while auth init runs: spinner (don't decide yet, the user may still turn out logged in)
+ * - not logged in: /login, carrying the requested page in state.from so login can return to it
+ * - logged in but no roommate profile yet: /complete-profile
+ * - otherwise: render the page
+ */
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     const { isAuthenticated, isLoading, hasRoommate } = useAuth();
+    const location = useLocation();
     if (isLoading) return <LoadSpinner />;
-    if (!isAuthenticated) return <Navigate to="/login" />;
+    // path + query, e.g. "/inquiries/12" or "/houses/search?city=2"
+    if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
     if (hasRoommate === false) return <Navigate to="/complete-profile" />;
     return <>{children}</>;
 };
 
+/**
+ * Guards admin pages (SUPER_ADMIN or LIGHT_ADMIN).
+ * - while auth init runs: spinner
+ * - not logged in: /login, carrying the requested page like ProtectedRoute
+ * - logged in without an admin role: /dashboard
+ * - otherwise: render the page
+ * UI guard only: the backend enforces the roles with @PreAuthorize on every admin endpoint.
+ */
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
     const { isAuthenticated, isLoading, isAdmin } = useAuth();
+    const location = useLocation();
     if (isLoading) return <LoadSpinner />;
-    if (!isAuthenticated) return <Navigate to="/login" />;
+    if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
     if (!isAdmin) return <Navigate to="/dashboard" />;
+    return <>{children}</>;
+};
+
+/**
+ * For routes that aren't protected pages but whose result depends on the login state ("/", /complete-profile).
+ * Waits for auth init instead of deciding too early with isAuthenticated = false (which would bounce a
+ * logged-in user to /login). Public pages (about, privacy, ...) don't use it, so they render immediately.
+ */
+const WaitForAuth = ({ children }: { children: React.ReactNode }) => {
+    const { isLoading } = useAuth();
+    if (isLoading) return <LoadSpinner />;
     return <>{children}</>;
 };
 
 const AppRouter = () => {
     useScrollToTop();
-    const { isAuthenticated, isLoading, hasRoommate} = useAuth();
-
-
-    if (isLoading) return <LoadSpinner />;
+    // No global spinner: public pages render right away (fast LCP).
+    // ProtectedRoute, AdminRoute and WaitForAuth wait for auth init themselves.
+    const { isAuthenticated, hasRoommate } = useAuth();
 
     return (
         <Suspense fallback={<LoadSpinner />}>
@@ -65,7 +91,8 @@ const AppRouter = () => {
             <Route path="/login" element={
                 isAuthenticated ? <Navigate to="/dashboard" /> : <LoginPage />
             } />
-            <Route path="/complete-profile" element={<ProfilePage />} />
+
+            <Route path="/complete-profile" element={<WaitForAuth><ProfilePage /></WaitForAuth>} />
 
             <Route path="/setup-search-profile" element={
                 <ProtectedRoute><SearchProfileSetupPage /></ProtectedRoute>
@@ -142,14 +169,19 @@ const AppRouter = () => {
             } />
 
 
-            {/* Root redirect */}
-            <Route path="*" element={
-                !isAuthenticated ? <Navigate to="/login" /> :
-                    hasRoommate === false ? <Navigate to="/complete-profile" /> :
-                        <Navigate to="/dashboard" />
+            {/* Root: Keycloak register/logout return to the origin -> send to the right start page */}
+            <Route path="/" element={
+                <WaitForAuth>
+                    {!isAuthenticated ? <Navigate to="/login" replace /> :
+                        hasRoommate === false ? <Navigate to="/complete-profile" replace /> :
+                            <Navigate to="/dashboard" replace />}
+                </WaitForAuth>
             } />
 
-            {/* Catch-all 404 */}
+            {/* WaitForAuth: keycloak.init must read the #code in this URL before the redirect drops it */}
+            <Route path="/callback" element={<WaitForAuth><Navigate to="/" replace /></WaitForAuth>} />
+
+            {/* Catch-all 404: only one "*" route, otherwise the first one always wins */}
             <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </Suspense>
