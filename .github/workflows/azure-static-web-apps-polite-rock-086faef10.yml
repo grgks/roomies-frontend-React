@@ -35,6 +35,9 @@ jobs:
           api_location: "" # Api source code path - optional
           output_location: "dist" # Built app content directory - optional
           ###### End of Repository/Build Configurations ######
+          # Dependabot PRs get no repo secrets: build the app (catches breaking upgrades) but skip the deploy
+          skip_deploy_on_missing_secrets: true
+          ###### End of Repository/Build Configurations ######
 
   close_pull_request_job:
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
