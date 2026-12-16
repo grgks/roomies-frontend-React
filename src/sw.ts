@@ -39,7 +39,9 @@ registerRoute(
 // Navigate fallback (SPA routing)
 const navHandler = createHandlerBoundToURL('/index.html');
 const navigationRoute = new NavigationRoute(navHandler, {
-    denylist: [/^\/api/],
+    // silent-check-sso.html loads as an iframe navigation: now that it isn't precached, without this
+    // the SW would answer it with index.html (the whole app inside the hidden iframe) instead of the network
+    denylist: [/^\/api/, /^\/silent-check-sso\.html/],
 });
 registerRoute(navigationRoute);
 

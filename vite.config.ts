@@ -44,6 +44,9 @@ export default defineConfig({
             } as any,
             injectManifest: {
                 globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+                // silent check-sso must always come from the network: the precache keeps a copy together with
+                // the headers it had when cached, and an old copy (frame-ancestors 'none') is what blocked the iframe
+                globIgnores: ['**/silent-check-sso.html', '**/silent-check-sso.js'],
             },
             devOptions: {
                 enabled: false,
