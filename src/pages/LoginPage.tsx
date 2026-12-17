@@ -83,9 +83,15 @@ const LoginPage = () => {
             </div>
             <div className="bg-white/20 backdrop-blur-md rounded-2xl shadow-lg p-10 flex flex-col items-center gap-6 min-w-[320px]">
                 <img
-                    src="/roomies.png"
+                    src="/roomies-logo-light.webp"
                     alt="Roomies Logo"
-                    className="h-30 w-60 rounded-lg"
+                    // intrinsic size of the file: lets the browser reserve the space (no CLS) and keep the real aspect ratio
+                    width={480}
+                    height={173}
+                    // LCP element: fetched with high priority (the same file is preloaded in index.html)
+                    fetchPriority="high"
+                    // fixed width, height follows the file's ratio (~2.8:1) -> fixes the "wrong aspect ratio" finding
+                    className="w-60 h-auto"
                 />
                 <p className="text-white text-lg font-medium tracking-wide">
                     {t('welcomeToRoomies')}

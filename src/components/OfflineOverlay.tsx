@@ -21,7 +21,8 @@ const OfflineOverlay = () => {
     return (
         <div className="fixed inset-0 z-[9999] bg-[#1e1b2e]/95 flex items-center justify-center p-6">
             <div className="text-center max-w-sm">
-                <img src="/roomies.png" alt="Roomies" className="h-20 w-40 mx-auto mb-6 rounded-lg" />
+                {/* same file as Header/LoginPage; must be in the SW precache, otherwise it can't load while offline */}
+                <img src="/roomies-logo-light.webp" alt="Roomies" width={480} height={173} className="w-40 h-auto mx-auto mb-6" />
                 <h1 className="text-2xl font-bold text-purple-300 mb-3">{t('offlineTitle')}</h1>
                 <p className="text-slate-400 text-sm leading-relaxed">{t('offlineMessage')}</p>
                 <div className="mt-8 relative h-12 w-full overflow-hidden">

@@ -13,6 +13,11 @@
   <link rel="icon" type="image/png" sizes="512x512" href="/roomies-512.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
+  <!-- LCP: the logo is rendered by React, so without this the browser only requests it after the JS bundle runs.
+       Preload starts the download in parallel with the JS. Used on every page (Header, LoginPage, OfflineOverlay). -->
+  <link rel="preload" as="image" href="/roomies-logo-light.webp" type="image/webp" fetchpriority="high" />
+
+
   <!-- PWA -->
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
