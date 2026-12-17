@@ -50,13 +50,6 @@ export const UserFilters = PaginationParams.extend({
 });
 export type UserFilters = z.infer<typeof UserFilters>;
 
-//ChangePassword
-export const ChangePassword = z.object({
-    currentPassword: z.string(),
-    newPassword: z.string(),
-});
-export type ChangePassword = z.infer<typeof ChangePassword>;
-
 //AdminPasswordReset
 export const AdminPasswordResetSchema = (t: (key: string) => string) => z.object({
     newPassword: z.string()
