@@ -17,7 +17,8 @@
             padding: 24px;
         }
         .container { text-align: center; max-width: 400px; }
-        .logo { height: 80px; width: 160px; border-radius: 8px; margin-bottom: 24px; }
+        /* fixed width, height follows the file's ratio (~2.8:1); transparent webp -> no border-radius needed */
+        .logo { width: 160px; height: auto; margin-bottom: 24px; }
         h1 { font-size: 24px; font-weight: 700; color: #d8b4fe; margin-bottom: 12px; }
         p { font-size: 14px; color: #94a3b8; line-height: 1.6; }
         .animation { margin-top: 32px; position: relative; height: 48px; overflow: hidden; }
@@ -29,7 +30,7 @@
 </head>
 <body>
 <div class="container">
-    <img src="/roomies.png" alt="Roomies" class="logo" />
+    <img src="/roomies-logo-light.webp" alt="Roomies" width="480" height="173" class="logo" />
     <h1>You're offline</h1>
     <p>No internet connection. Your data is safe. Reconnect and the app will resume automatically.</p>
     <div class="animation">
