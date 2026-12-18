@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.2.9",
-    "@hookform/resolvers": "^5.4.0",
+    "@hookform/resolvers": "^7.0.20",
     "@sentry/react": "10.24.0",
     "@stomp/stompjs": "^7.3.0",
     "axios": "^1.14.0",
