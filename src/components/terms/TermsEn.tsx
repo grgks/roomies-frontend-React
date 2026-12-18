@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { APPLICATION_EMAIL, PRIVACY_POLICY_LAST_UPDATED } from "@/utils/constants.ts";
+import {APPLICATION_EMAIL, TERMS_LAST_UPDATED} from "@/utils/constants.ts";
 
 const TermsEn = () => {
     useTranslation();
@@ -9,7 +9,7 @@ const TermsEn = () => {
 
                 <div className="mb-8">
                     <h1 className="text-3xl font-bold text-slate-800">Terms of Service</h1>
-                    <p className="text-sm text-slate-400 mt-1">Last updated: {PRIVACY_POLICY_LAST_UPDATED.en}</p>
+                    <p className="text-sm text-slate-400 mt-1">Last updated: {TERMS_LAST_UPDATED.en}</p>
                 </div>
 
                 <div className="flex flex-col gap-8">
@@ -31,6 +31,8 @@ const TermsEn = () => {
                     <section>
                         <h2 className="text-lg font-semibold text-slate-700 mb-2">3. User Accounts</h2>
                         <ul className="mt-2 flex flex-col gap-1 text-sm text-slate-600 list-disc list-inside">
+                            {/* Age limit: confirmed via the mandatory checkbox on the Keycloak registration form */}
+                            <li>You must be at least 18 years old to create an account. By registering, you confirm that you are at least 18 years old. Accounts found to belong to minors will be deleted.</li>
                             <li>You are responsible for maintaining the security of your account</li>
                             <li>You must provide accurate information during registration</li>
                             <li>You are responsible for all activity carried out through your account</li>

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { APPLICATION_EMAIL, PRIVACY_POLICY_LAST_UPDATED } from "@/utils/constants.ts";
+import {APPLICATION_EMAIL, TERMS_LAST_UPDATED} from "@/utils/constants.ts";
 
 const TermsEl = () => {
     useTranslation();
@@ -9,7 +9,7 @@ const TermsEl = () => {
 
                 <div className="mb-8">
                     <h1 className="text-3xl font-bold text-slate-800">Όροι Χρήσης</h1>
-                    <p className="text-sm text-slate-400 mt-1">Τελευταία ενημέρωση: {PRIVACY_POLICY_LAST_UPDATED.el}</p>
+                    <p className="text-sm text-slate-400 mt-1">Τελευταία ενημέρωση: {TERMS_LAST_UPDATED.el}</p>
                 </div>
 
                 <div className="flex flex-col gap-8">
@@ -31,6 +31,9 @@ const TermsEl = () => {
                     <section>
                         <h2 className="text-lg font-semibold text-slate-700 mb-2">3. Λογαριασμοί Χρηστών</h2>
                         <ul className="mt-2 flex flex-col gap-1 text-sm text-slate-600 list-disc list-inside">
+                            {/* Age limit: confirmed via the mandatory checkbox on the Keycloak registration form */}
+                            <li>Για τη δημιουργία λογαριασμού πρέπει να είστε τουλάχιστον 18 ετών.
+                                Με την εγγραφή δηλώνετε ότι είστε τουλάχιστον 18 ετών. Λογαριασμοί που διαπιστώνεται ότι ανήκουν σε ανήλικους διαγράφονται.</li>
                             <li>Είστε υπεύθυνοι για τη διατήρηση της ασφάλειας του λογαριασμού σας</li>
                             <li>Οφείλετε να παρέχετε ακριβείς πληροφορίες κατά την εγγραφή</li>
                             <li>Είστε υπεύθυνοι για κάθε δραστηριότητα που πραγματοποιείται μέσω του λογαριασμού σας</li>

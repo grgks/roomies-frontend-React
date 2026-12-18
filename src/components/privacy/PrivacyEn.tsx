@@ -23,7 +23,12 @@ const PrivacyEn = () => {
                             <li>First name, last name, gender (roommate profile)</li>
                             <li>Phone number (user profile)</li>
                             <li>Usage data: expenses, tasks, messages, ratings, invitations</li>
+                            {/* Stored by Keycloak as terms_and_conditions (timestamp only, no date of birth) */}
+                            <li>Date and time you accepted the Terms of Service and confirmed that you are at least 18 years old (we do not collect your date of birth)</li>
                         </ul>
+                        <p className="text-sm text-slate-600 mt-2">
+                            The service is intended only for people aged 18 or older. We do not knowingly collect data from minors. If an account is found to belong to a minor, it is deleted together with its data.
+                        </p>
                     </section>
 
                     <section>

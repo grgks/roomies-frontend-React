@@ -60,7 +60,7 @@ const Header = () => {
                     onClick={() => setMenuOpen(false)}
                 />
             )}
-            <div className="container mx-auto px-6 flex items-center justify-between">
+            <div className="container mx-auto px-6 flex items-center justify-between h-24">
                 <Link to={"/dashboard"}>
                     <RoomiesLogo/>
                 </Link>
