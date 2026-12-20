@@ -16,6 +16,7 @@ import TaskInfoModal from "@/components/TaskInfoModal.tsx";
 import {getActiveRoommates} from "@/api/roommateApi.ts";
 import {useTranslation} from "react-i18next";
 import usePageTitle from "@/hooks/usePageTitle.ts";
+import { NoHouseCard } from "@/components/NoHouseActions.tsx";
 
 
 const TaskPage = ( ) => {
@@ -36,8 +37,8 @@ const TaskPage = ( ) => {
     usePageTitle(t('tasks'))
 
     useEffect(() => {
+        // no house yet is a normal state, not an error: the no-house card is rendered below
         if (!houseId) {
-            setError(t('couldNotLoadTasks'));
             setLoading(false);
             return;
         }
@@ -51,12 +52,16 @@ const TaskPage = ( ) => {
                 setMyTasks(my);
                 setHouseTasks(house);
                 setRoommates(activeRoommates);
+            } catch {
+                // real failure (network, 5xx): show the error instead of an unhandled rejection
+                setError(t('couldNotLoadTasks'));
             } finally {
                 setLoading(false);
             }
         };
         fetchData();
     }, [houseId]);
+
 
     const handleDelete = async (taskId: number) => {
         try {
@@ -91,6 +96,20 @@ const TaskPage = ( ) => {
 
     const filteredHouseTasks = sortTasks(statusFilter === 'all' ? houseTasks :
         houseTasks.filter(t => t.taskStatus === statusFilter));
+
+    // no house yet: same page background, the shared no-house card instead of the tables
+    if (!houseId) {
+        return (
+            <Layout>
+                <div className="bg-sky-300 min-h-screen p-6 pb-16">
+                    <div className="max-w-7xl mx-auto flex flex-col gap-6 w-full">
+                        <h1 className="text-2xl font-bold text-slate-800">{t('tasks')}</h1>
+                        <NoHouseCard />
+                    </div>
+                </div>
+            </Layout>
+        );
+    }
 
     if (error) {
         return (

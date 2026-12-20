@@ -55,9 +55,14 @@ const InvitationsTab = () => {
 
                 if (houseId) {
                     const myHouse = await getMyHouse();
-                    setHouseOwnerId(myHouse.ownerId);
-                    setIsFull((myHouse.currentRoommates ?? 0) >= (myHouse.numOfRooms ?? Infinity));
+                    // null = stale houseId: keep the defaults (not owner, not full) so inviting stays disabled
+                    if (myHouse) {
+                        setHouseOwnerId(myHouse.ownerId);
+                        setIsFull((myHouse.currentRoommates ?? 0) >= (myHouse.numOfRooms ?? Infinity));
+                    }
                 }
+            } catch {
+                // real failure (network, 5xx): keep empty tables instead of an unhandled rejection
             } finally {
                 setLoading(false);
             }

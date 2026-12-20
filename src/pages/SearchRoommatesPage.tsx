@@ -95,7 +95,8 @@ const SearchRoommatesPage = () => {
     const loadOwnerContext = async () => {
         if (!houseId) return;
         const [myHouse, inquiries] = await Promise.all([getMyHouse(), getMyInquiries()]);
-        setIsOwner(myHouse.ownerId === roommateId);
+        // null = stale houseId: not an owner, so no inquiry actions
+        setIsOwner(myHouse !== null && myHouse.ownerId === roommateId);
         setInquiryByRoommate(new Map(
             inquiries
                 .filter(inq => inq.houseId === houseId)
