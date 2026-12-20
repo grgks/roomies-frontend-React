@@ -1,25 +1,6 @@
-import { getMyExpenseSplits, getExpenseByHouseId, markExpenseSplitAsPaid } from '@/api/expenseApi';
-import { getMyHouse } from '@/api/houseApi';
-import { getActiveRoommates } from '@/api/roommateApi';
-import type { Expense, ExpenseSplit, Roommate, House } from '@/types';
+import { markExpenseSplitAsPaid } from '@/api/expenseApi';
+import type { Expense, Roommate } from '@/types';
 
-export interface ExpensePageData {
-    house: House;
-    splits: ExpenseSplit[];
-    expenses: Expense[];
-    roommates: Roommate[];
-}
-
-// Fetches all data needed for ExpensesPage
-export const fetchExpensePageData = async (): Promise<ExpensePageData> => {
-    const house = await getMyHouse();
-    const [splits, expenses, roommates] = await Promise.all([
-        getMyExpenseSplits(),
-        getExpenseByHouseId(house.id),
-        getActiveRoommates(),
-    ]);
-    return { house, splits, expenses, roommates };
-};
 
 // Marks a split as paid and returns updated splits
 export const handleMarkAsPaid = async (splitId: number): Promise<void> => {

@@ -1,7 +1,6 @@
-import { createHouse, getMyHouse } from '@/api/houseApi';
+import { createHouse, leaveHouse } from '@/api/houseApi';
 import { getAllCities, getAllAreas } from '@/api/staticApi';
 import type { City, Area, House, HouseInsert } from '@/types';
-import { leaveHouse } from '@/api/houseApi';
 
 export interface HousePageData {
     cities: City[];
@@ -20,11 +19,6 @@ export const fetchHouseFormData = async (): Promise<HousePageData> => {
 // Creates a house
 export const submitCreateHouse = async (data: HouseInsert): Promise<House> => {
     return createHouse(data);
-};
-
-// Gets current user's house
-export const fetchMyHouse = async (): Promise<House> => {
-    return getMyHouse();
 };
 
 // Leaves current house and clears houseId from context
