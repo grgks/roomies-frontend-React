@@ -49,6 +49,12 @@ const HouseViewPage = () => {
         const fetchData = async () => {
             try {
                 const myHouse = await getMyHouse();
+                // stale houseId (e.g. removed from the house in another session): refresh auth,
+                // houseId becomes null and the page falls back to SearchHousesPage below
+                if (!myHouse) {
+                    await refreshAuth();
+                    return;
+                }
                 const [activeRoommates, houseArea] = await Promise.all([
                     getActiveRoommates(),
                     getAreaById(myHouse.areaId),

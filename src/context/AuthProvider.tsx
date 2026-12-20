@@ -4,6 +4,7 @@ import keycloak, { initKeycloak } from '../services/keycloakService';
 import axiosInstance from "@/services/axiosInstance.ts";
 import {initializeUser} from "@/services/userService.ts";
 import {getMe} from "@/api/userApi.ts";
+import {getMyHouse} from "@/api/houseApi.ts";
 import type { KeycloakTokenParsed } from 'keycloak-js';
 
 // JWT exp/iat are absolute epoch seconds, but cookie max-age needs a duration.
@@ -82,10 +83,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     setHasRoommate(false);
                 }
 
-                // Fetch houseId
+                // Fetch houseId (getMyHouse returns null when the user has no house: 204 or legacy 404)
                 try {
-                    const res = await axiosInstance.get('/api/house/my');
-                    setHouseId(res.data.id);
+                    const myHouse = await getMyHouse();
+                    setHouseId(myHouse?.id ?? null);
                 } catch {
                     setHouseId(null);
                 }
@@ -140,8 +141,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
 
         try {
-            const res = await axiosInstance.get('/api/house/my');
-            setHouseId(res.data.id);
+            const myHouse = await getMyHouse();
+            setHouseId(myHouse?.id ?? null);
         } catch {
             setHouseId(null);
         }
