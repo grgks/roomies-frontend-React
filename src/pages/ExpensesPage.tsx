@@ -20,6 +20,7 @@ import ExpenseInfoModal from "@/components/ExpenseInfoModal.tsx";
 import {useTranslation} from "react-i18next";
 import usePageTitle from "@/hooks/usePageTitle.ts";
 import {formatMonthLabel, groupByMonth} from "@/utils/dateGrouping.ts";
+import { NoHouseCard } from "@/components/NoHouseActions.tsx";
 
 const ExpensesPage = () => {
     const { houseId, roommateId } = useAuth();
@@ -39,8 +40,8 @@ const ExpensesPage = () => {
 
     useEffect(() => {
         const fetchData = async () => {
+            // no house yet is a normal state, not an error: the no-house card is rendered below
             if (!houseId) {
-                setError(t('couldNotLoadExpensesMakeSureYouArePartOfAHouse'));
                 setLoading(false);
                 return;
             }
@@ -78,6 +79,18 @@ const ExpensesPage = () => {
             <Layout>
                 <div className="min-h-screen bg-slate-300 flex items-center justify-center">
                     <Loader2 size={48} className="text-indigo-500 animate-spin" />
+                </div>
+            </Layout>
+        );
+    }
+
+    // no house yet: same page background, the shared no-house card instead of the tables
+    if (!houseId) {
+        return (
+            <Layout>
+                <div className="min-h-screen bg-mist-400 p-6">
+                    <h1 className="text-2xl font-bold text-slate-800 mb-6">{t('expenses')}</h1>
+                    <NoHouseCard />
                 </div>
             </Layout>
         );

@@ -16,12 +16,13 @@ import useAuth from "@/hooks/useAuth.ts";
 import {getMyHouse} from "@/api/houseApi.ts";
 import {useTranslation} from "react-i18next";
 import usePageTitle from "@/hooks/usePageTitle.ts";
+import { NoHouseCard } from "@/components/NoHouseActions.tsx";
 
 
 const RoommateListPage = () => {
 
     const { t } = useTranslation();
-    const { roommateId } = useAuth();
+    const { roommateId, houseId } = useAuth();
     const navigate = useNavigate();
     const [roommates, setRoommates] = useState<Roommate[]>([]);
     const [ownerId, setOwnerId] = useState<number | null>(null);
@@ -39,6 +40,9 @@ const RoommateListPage = () => {
 
     const [ratedIds, setRatedIds] = useState<Set<number>>(new Set());
 
+    // false when the user has no house yet: the page shows the no-house actions instead of the table
+    const [hasHouse, setHasHouse] = useState(true);
+
     usePageTitle(t('roommates'))
 
     const handleOpenRatingModal = async (roommate: Roommate) => {
@@ -54,26 +58,52 @@ const RoommateListPage = () => {
 
     useEffect(() => {
         const fetchData = async () => {
+            // no house: skip the house-scoped requests entirely (same check as ExpensesPage)
+            if (!houseId) {
+                setLoading(false);
+                return;
+            }
             try {
                 const [active, myRatings, myHouse] = await Promise.all([
                     getActiveRoommates(),
                     getMyRatings(),
                     getMyHouse(),
                 ]);
+                // no house yet is a normal state, not an error
+                if (!myHouse) {
+                    setHasHouse(false);
+                    return;
+                }
                 setOwnerId(myHouse.ownerId);
                 setSelectedHouseRating(myHouse.averageRating ?? null);
                 setRoommates(active.filter(r => r.id !== roommateId));
                 setRatedIds(new Set(myRatings.map(r => r.toRoommateId)));
                 const s = await fetchAverageScores(active);
                 setScores(s);
+            } catch {
+                // real failure (network, 5xx): keep the empty table instead of an unhandled rejection
             } finally {
                 setLoading(false);
             }
         };
         fetchData();
-    }, []);
+    }, [houseId]);
 
     if (loading) return <LoadingSpinner />;
+
+    // no house yet: same page background, a card with the message and the three actions
+    if (!houseId || !hasHouse) {
+        return (
+            <Layout>
+                <div className="bg-orange-200 p-6 pb-16 min-h-screen">
+                    <div className="max-w-3xl mx-auto flex flex-col gap-6">
+                        <h1 className="text-2xl font-bold text-slate-800">{t('roommates')}</h1>
+                        <NoHouseCard />
+                    </div>
+                </div>
+            </Layout>
+        );
+    }
 
     return(
             <Layout>
