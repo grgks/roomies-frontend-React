@@ -15,7 +15,7 @@ export interface MonthGroup<T> {
 
 /**
  * Groups items by month based on a date field (local timezone).
- * Returns an array sorted newest month -> oldest.
+ * Returns an array sorted newest month -> oldest; items inside each month are newest -> oldest too.
  * Fills gaps between the earliest and latest active month with empty groups (total=0).
  * Does NOT pad months before the earliest activity or after the latest.
  *
@@ -62,7 +62,10 @@ export function groupByMonth<T>(
         (cursorYear === earliestYear && cursorMonth >= earliestMonth)
         ) {
         const cursorKey = `${cursorYear}-${String(cursorMonth).padStart(2, "0")}`;
-        const monthItems = bucketed.get(cursorKey) ?? [];
+        // newest first inside the month too; copy first so the caller's array is not mutated
+        const monthItems = [...(bucketed.get(cursorKey) ?? [])].sort(
+            (a, b) => new Date(getDate(b)).getTime() - new Date(getDate(a)).getTime()
+        );
         const total = monthItems.reduce((sum, item) => sum + getAmount(item), 0);
 
         result.push({
