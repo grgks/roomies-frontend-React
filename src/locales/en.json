@@ -116,6 +116,8 @@
   "houseTasks": "house Tasks",
   "noHouseTasksYet": "No house tasks yet.",
   "overall": "Overall",
+  "score": "Score",
+  "couldNotLoadRatings": "Could not load ratings.",
   "from": "From",
   "roommate": "roommate",
   "couldNotLoadRatingsMakeSureYouAreRoommate":"Could not load ratings. Make sure you are a roommate.",

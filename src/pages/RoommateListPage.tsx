@@ -127,7 +127,7 @@ const RoommateListPage = () => {
                                     )}
                                 </td>
                                 <td className="px-5 py-3 text-slate-500">{roommate.lastname}</td>
-                                <td className="px-5 py-3 text-slate-500">{roommate.gender}</td>
+                                <td className="px-5 py-3 text-slate-500">{t(roommate.gender)}</td>
                                 <td className="px-5 py-3 text-slate-500">
                                     {scores[roommate.id] ? `⭐ ${scores[roommate.id].toFixed(1)}` : '-'}
                                 </td>

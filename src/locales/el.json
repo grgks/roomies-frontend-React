@@ -115,6 +115,8 @@
   "houseTasks": "Εργασίες Σπιτιού",
   "noHouseTasksYet": "Χωρίς Εργασίες Ακόμη.",
   "overall": "Συνολικά",
+  "score": "Βαθμός",
+  "couldNotLoadRatings": "Δεν ήταν δυνατή η φόρτωση των αξιολογήσεων.",
   "from": "Από",
   "roommate": "συγκάτοικο",
   "couldNotLoadRatingsMakeSureYouAreRoommate":"Δε μπορώ να φορτώσω Αξιολογήσεις. Σιγουρέψου ότι είσαι Συγκάτοικος.",

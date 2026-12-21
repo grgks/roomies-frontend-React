@@ -6,7 +6,7 @@ import PageTable from "@/components/PageTable.tsx";
 import type {Rating} from "@/types";
 import LoadSpinner from "@/components/LoadSpinner.tsx";
 import useAuth from "@/hooks/useAuth.ts";
-import {getMyRatings, getRatingsByRoommateId} from "@/api/ratingApi.ts";
+import {getAverageScoreForRoommateId, getMyRatings, getRatingsByRoommateId} from "@/api/ratingApi.ts";
 import {useTranslation} from "react-i18next";
 import usePageTitle from "@/hooks/usePageTitle.ts";
 
@@ -20,6 +20,7 @@ const RatingPage = () => {
     const [error, setError] = useState<string | null>(null);
     const [givenRatings, setGivenRatings] = useState<Rating[]>([]);
     const [receivedRatings, setReceivedRatings] = useState<Rating[]>([]);
+    const [weightedOverall, setWeightedOverall] = useState<number | null>(null);
 
     usePageTitle(t('ratings'))
 
@@ -31,14 +32,16 @@ const RatingPage = () => {
                 return;
             }
             try {
-                const [given, received] = await Promise.all([
+                const [given, received, average] = await Promise.all([
                     getMyRatings(),
                     getRatingsByRoommateId(roommateId!),
+                    getAverageScoreForRoommateId(roommateId!),
                 ]);
                 setGivenRatings(given);
                 setReceivedRatings(received);
+                setWeightedOverall(average);
         } catch {
-                setError("Could not load ratings.")
+                setError(t('couldNotLoadRatings'));
         } finally {
             setLoading(false);}
         }
@@ -65,8 +68,9 @@ const RatingPage = () => {
         );
     }
 
-    const overallScore = receivedRatings.length > 0
-        ? (receivedRatings.reduce((sum, r) => sum + r.score, 0) / receivedRatings.length).toFixed(1)
+    // same weighted score the rest of the app shows (from backend), not a plain frontend average
+    const overallScore = receivedRatings.length > 0 && weightedOverall !== null
+        ? weightedOverall.toFixed(1)
         : null;
 
     const uniqueRaters = new Set(receivedRatings.map(r => r.fromRoommateFullName)).size;
@@ -111,7 +115,7 @@ const RatingPage = () => {
                         tableId="received-ratings-table"
                         title={t('myRatings')}
                         color="indigo"
-                        columns={["From", "Category", "Score"]}
+                        columns={[t('from'), t('category'), t('score')]}
                         isEmpty={receivedRatings.length === 0}
                         emptyMessage={t('noRatingsYet')}
                         maxHeight="300px"
@@ -145,7 +149,7 @@ const RatingPage = () => {
                         tableId="given-ratings-table"
                         title={t('givenRatings')}
                         color="indigo"
-                        columns={[ t('to'), t('category'), "Score"]}
+                        columns={[t('to'), t('category'), t('score')]}
                         isEmpty={givenRatings.length === 0}
                         emptyMessage={t('noGivenRatingsYet')}
                         maxHeight="300px"
@@ -154,8 +158,8 @@ const RatingPage = () => {
                         {Object.entries(groupByRoommate(givenRatings, 'toRoommateFullName')).map(([name, ratings]) => {
                             const avg = ratings.reduce((s, r) => s + r.score, 0) / ratings.length;
                             return (
-                                <>
-                                    <tr key={`header-${name}`} className="bg-indigo-50/50">
+                                <Fragment key={name}>
+                                    <tr className="bg-indigo-50/50">
                                         <td className="px-5 py-2 font-semibold text-slate-700" colSpan={2}>{name}</td>
                                         <td className="px-5 py-2 font-semibold text-purple-700">{t('avg')} {avg.toFixed(1)}</td>
                                     </tr>
@@ -166,7 +170,7 @@ const RatingPage = () => {
                                             <td className={`px-5 py-2 font-medium ${scoreColor(rating.score)}`}>⭐ {rating.score}</td>
                                         </tr>
                                     ))}
-                                </>
+                                </Fragment>
                             );
                         })}
                     </PageTable>
