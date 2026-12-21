@@ -117,7 +117,7 @@
   "overall": "Συνολικά",
   "from": "Από",
   "roommate": "συγκάτοικο",
-  "couldNotLoadRatingsMakeSureYouAreUser":"Δε μπορώ να φορτώσω Αξιολογήσεις.Σιγουρέψου ότι είσαι Συγκάτοικος",
+  "couldNotLoadRatingsMakeSureYouAreRoommate":"Δε μπορώ να φορτώσω Αξιολογήσεις. Σιγουρέψου ότι είσαι Συγκάτοικος.",
   "myRatings": "Οι Αξιολογήσεις Μου",
   "givenRatings": "Βαθμολογίες που έδωσα",
   "noGivenRatingsYet": "Χωρίς αξιολογήσεις ακόμη.",
