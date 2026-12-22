@@ -18,6 +18,13 @@ export default defineConfig([
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
+      parserOptions: {
+        projectService: true,              // give ESLint the types of TypeScript (know what returns Promise)
+        tsconfigRootDir: import.meta.dirname, // from where starts looking for tsconfig
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'warn', // Promise no one catch (without await / .catch)
     },
   },
 ])
