@@ -118,6 +118,7 @@
   "overall": "Overall",
   "score": "Score",
   "couldNotLoadRatings": "Could not load ratings.",
+  "couldNotLoadData": "Could not load data.",
   "from": "From",
   "roommate": "roommate",
   "couldNotLoadRatingsMakeSureYouAreRoommate":"Could not load ratings. Make sure you are a roommate.",

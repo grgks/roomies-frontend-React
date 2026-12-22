@@ -117,6 +117,7 @@
   "overall": "Συνολικά",
   "score": "Βαθμός",
   "couldNotLoadRatings": "Δεν ήταν δυνατή η φόρτωση των αξιολογήσεων.",
+  "couldNotLoadData": "Δεν ήταν δυνατή η φόρτωση των δεδομένων.",
   "from": "Από",
   "roommate": "συγκάτοικο",
   "couldNotLoadRatingsMakeSureYouAreRoommate":"Δε μπορώ να φορτώσω Αξιολογήσεις. Σιγουρέψου ότι είσαι Συγκάτοικος.",
