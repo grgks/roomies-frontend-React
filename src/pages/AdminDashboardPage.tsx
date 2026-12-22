@@ -30,6 +30,7 @@ import EditHouseModal from "@/components/EditHouseModal.tsx";
 import ChangeOwnerModal from "@/components/ChangeOwnerModal.tsx";
 import EditAdminRoommateModal from "@/components/EditAdminRoommateModal.tsx";
 import usePageTitle from "@/hooks/usePageTitle.ts";
+import InlineError from "@/components/InlineError.tsx";
 
 type HouseTab = 'roommates' | 'tasks' | 'expenses' | 'ratings' | 'invitations';
 
@@ -41,6 +42,9 @@ const AdminDashboardPage = () => {
     const [houses, setHouses] = useState<House[]>([]);
     const [initialLoading, setInitialLoading] = useState(true);
     const [refetching, setRefetching] = useState(false);
+    const [housesError, setHousesError] = useState(false);
+    const [staticDataError, setStaticDataError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0); // bumped by "Try again" to re-run houses + cities/areas fetch
     const [totalPages, setTotalPages] = useState(0);
     const [totalElements, setTotalElements] = useState(0);
     const [filters, setFilters] = useState<HouseFilters>({ page: 0, pageSize: 10 });
@@ -55,6 +59,8 @@ const AdminDashboardPage = () => {
     const [activeTab, setActiveTab] = useState<HouseTab>('roommates');
 
     const [tabLoading, setTabLoading] = useState(false);
+    const [tabError, setTabError] = useState(false);
+    const [tabReloadKey, setTabReloadKey] = useState(0); // bumped by "Try again" to re-run the tab fetch
     const [roommatesInHouse, setRoommatesInHouse] = useState<AdminRoommate[]>([]);
     const [tasksInHouse, setTasksInHouse] = useState<Task[]>([]);
     const [expensesInHouse, setExpensesInHouse] = useState<Expense[]>([]);
@@ -71,34 +77,45 @@ const AdminDashboardPage = () => {
 
     useEffect(() => {
         const fetchStaticData = async () => {
-            const [citiesData, areasData] = await Promise.all([getAllCities(), getAllAreas()]);
-            setCities(citiesData);
-            setAreas(areasData);
+            setStaticDataError(false); // clear a previous failure (retry)
+            try {
+                const [citiesData, areasData] = await Promise.all([getAllCities(), getAllAreas()]);
+                setCities(citiesData);
+                setAreas(areasData);
+            } catch (err) {
+                console.error('Could not load cities/areas', err);
+                setStaticDataError(true); // filters stay usable as "All cities / All areas"
+            }
         };
-        fetchStaticData();
-    }, []);
+        void fetchStaticData(); // errors handled above
+    }, [reloadKey]); // reloadKey: same page-level "Try again" button as the houses list
 
     useEffect(() => {
         const fetchHouses = async () => {
             setRefetching(true);
+            setHousesError(false); // clear a previous failure (retry or filter change)
             try {
                 const response = await adminGetAllHouses(filters);
                 setHouses(response.data);
                 setTotalPages(response.totalPages);
                 setTotalElements(response.totalElements);
+            } catch (err) {
+                console.error('Could not load houses', err);
+                setHousesError(true);
             } finally {
                 setRefetching(false);
                 setInitialLoading(false);
             }
         };
-        fetchHouses();
-    }, [filters]);
+        void fetchHouses(); // errors handled above
+    }, [filters, reloadKey]); // reloadKey: bumped by the page-level "Try again" button
 
     useEffect(() => {
         if (expandedHouseId === null) return;
 
         const fetchTabData = async () => {
             setTabLoading(true);
+            setTabError(false); // clear a previous failure (retry, tab switch, other house)
             try {
                 if (activeTab === 'roommates') {
                     const data = await adminGetRoommatesByHouse(expandedHouseId);
@@ -115,12 +132,15 @@ const AdminDashboardPage = () => {
                     const res = await adminGetAllInvitations({ houseId: expandedHouseId, page: 0, pageSize: 50 });
                     setInvitationsInHouse(res.data);
                 }
+            } catch (err) {
+                console.error('Could not load admin tab data', err);
+                setTabError(true);
             } finally {
                 setTabLoading(false);
             }
         };
-        fetchTabData();
-    }, [expandedHouseId, activeTab]);
+        void fetchTabData(); // errors handled above
+    }, [expandedHouseId, activeTab, tabReloadKey]); // tabReloadKey: bumped by the "Try again" button
 
     const toggleExpand = (houseId: number) => {
         if (expandedHouseId === houseId) {
@@ -163,6 +183,9 @@ const AdminDashboardPage = () => {
         try {
             await adminRemoveRoommateFromHouse(expandedHouseId, removeTarget.id, true);
             setRoommatesInHouse(prev => prev.filter(r => r.id !== removeTarget.id));
+        } catch (err) {
+            // same handling as the non-409 branch of handleRemoveClick: no unhandled rejection, roommate stays in the list
+            console.error('Could not force-remove roommate', err);
         } finally {
             setRemoveSubmitting(false);
             setRemoveTarget(null);
@@ -237,6 +260,16 @@ const AdminDashboardPage = () => {
                             ))}
                         </select>
                     </div>
+
+                    {/* Page-level load error (houses list or cities/areas filters) */}
+                    {(housesError || staticDataError) && (
+                        <div className="bg-white rounded-2xl shadow-md p-4"> {/* white card: red text is not readable on bg-gray-400 */}
+                            <InlineError
+                                message={t('couldNotLoadData')}
+                                onRetry={() => setReloadKey(k => k + 1)}
+                            />
+                        </div>
+                    )}
 
                     {/* Houses table */}
                     <div className={refetching ? 'opacity-60 pointer-events-none transition' : 'transition'}>
@@ -326,6 +359,12 @@ const AdminDashboardPage = () => {
                                                 {/* tab loading/scroll */}
                                                 {tabLoading ? (
                                                     <p className="text-sm text-slate-400 italic">{t('loading')}</p>
+                                                ) : tabError ? (
+                                                    // fetch failed: show the error instead of a misleading "no X found"
+                                                    <InlineError
+                                                        message={t('couldNotLoadData')}
+                                                        onRetry={() => setTabReloadKey(k => k + 1)}
+                                                    />
                                                 ) : (
                                                     <div className="flex flex-col gap-2 max-h-80 overflow-y-auto pr-1">
 
@@ -488,7 +527,7 @@ const AdminDashboardPage = () => {
                                 onClick={() => {
                                     const target = confirmTarget;
                                     setConfirmTarget(null);
-                                    handleRemoveClick(target);
+                                    void handleRemoveClick(target); // handleRemoveClick catches its own errors
                                 }}
                             >
                                 {t('confirmRemove')}
