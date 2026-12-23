@@ -54,7 +54,7 @@ const SettingsModal = () => {
     const [actionError, setActionError] = useState<string | null>(null); // i18n key: avatar / house visibility failed
 
 
-    const { logout, userEmail } = useAuth();
+    const { logout, userEmail, setAvatarId } = useAuth();
 
     const { t, i18n } = useTranslation();
 
@@ -125,6 +125,7 @@ const SettingsModal = () => {
         try {
             await updateUserAvatar(avatarId);
             setCurrentAvatarId(avatarId);
+            setAvatarId(avatarId); // the Header reads it from the auth context
             setShowAvatarPicker(false);
         } catch {
             // avatar stays the same and the picker stays open; tell the user why

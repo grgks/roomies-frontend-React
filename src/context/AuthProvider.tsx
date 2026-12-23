@@ -161,7 +161,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             isAuthenticated, isLoading, userEmail,
             hasRoommate, roommateId, houseId, avatarId,
             isAdmin, isSuperAdmin,
-             login, logout, refreshAuth
+             login, logout, refreshAuth, setAvatarId
         }}>
             {children}
         </AuthContext.Provider>
