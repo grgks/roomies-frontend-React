@@ -11,6 +11,7 @@ import ResetPasswordModal from '@/components/ResetPasswordModal';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal';
 import { useTranslation } from 'react-i18next';
 import usePageTitle from "@/hooks/usePageTitle.ts";
+import InlineError from '@/components/InlineError';
 
 const AdminUsersPage = () => {
     const { t } = useTranslation();
@@ -22,34 +23,45 @@ const AdminUsersPage = () => {
     const [totalPages, setTotalPages] = useState(0);
     const [filters, setFilters] = useState<UserFilters>({ page: 0, pageSize: 10 });
     const [totalElements, setTotalElements] = useState(0);
+    const [loadError, setLoadError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);                        // bumped by "Try again" to re-run the load
+    const [actionError, setActionError] = useState<string | null>(null); // i18n key: activate / deactivate failed
 
     usePageTitle(t('manageUsers'))
 
     useEffect(() => {
         const fetchUsers = async () => {
             setRefetching(true);
+            setLoadError(false); // clear a previous failure (retry or filter change)
             try {
                 const response = await getAllUsers(filters);
                 setUsers(response.data);
                 setTotalPages(response.totalPages);
                 setTotalElements(response.totalElements);
+            } catch (err) {
+                console.error('Could not load users', err);
+                setLoadError(true);
             } finally {
                 setRefetching(false);
                 setInitialLoading(false);
             }
         };
-        fetchUsers();
-    }, [filters]);
+        void fetchUsers(); // errors handled above
+    }, [filters, reloadKey]); // reloadKey: bumped by "Try again"
 
-    const handleActivate = async (id: number) => {
-        await activateUser(id);
-        setUsers(prev => prev.map(u => u.id === id ? { ...u, isActive: true } : u));
+    // shared by activate / deactivate: one error message, the status only changes on success
+    const setActive = async (id: number, active: boolean) => {
+        setActionError(null); // clear a previous failure on a new attempt
+        try {
+            await (active ? activateUser(id) : softDeleteUser(id));
+            setUsers(prev => prev.map(u => u.id === id ? { ...u, isActive: active } : u));
+        } catch {
+            setActionError('somethingWentWrong'); // generic: no assumption about the backend status
+        }
     };
 
-    const handleDeactivate = async (id: number) => {
-        await softDeleteUser(id);
-        setUsers(prev => prev.map(u => u.id === id ? { ...u, isActive: false } : u));
-    };
+    const handleActivate = (id: number) => setActive(id, true);
+    const handleDeactivate = (id: number) => setActive(id, false);
 
     if (initialLoading) return <LoadingSpinner />;
 
@@ -89,6 +101,20 @@ const AdminUsersPage = () => {
                         </select>
                     </div>
 
+                    {/* users failed to load: page-level error with "Try again" (same as AdminDashboardPage houses) */}
+                    {loadError && (
+                        <div className="bg-white rounded-2xl shadow-md p-4"> {/* white card: red text is not readable on bg-gray-400 */}
+                            <InlineError message={t('couldNotLoadData')} onRetry={() => setReloadKey(k => k + 1)} />
+                        </div>
+                    )}
+
+                    {/* activate / deactivate failed: the user keeps their status */}
+                    {actionError && (
+                        <div className="bg-white rounded-2xl shadow-md p-4">
+                            <p className="text-sm text-red-600" role="alert">{t(actionError)}</p>
+                        </div>
+                    )}
+
                     {/* Table */}
                     <div className={refetching ? 'opacity-60 pointer-events-none transition' : 'transition'}>
                         <PageTable
@@ -111,7 +137,7 @@ const AdminUsersPage = () => {
                                     </span>
                                 </td>
                                 <td className="px-5 py-3 text-xs text-slate-500">
-                                    {new Date(u.createdAt).toLocaleDateString('el-GR')}
+                                    {new Date(u.createdAt).toLocaleDateString(t('locale'))}
                                 </td>
                                 <td className="px-5 py-3 flex gap-2 items-center">
                                     {u.isActive ? (

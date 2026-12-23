@@ -9,6 +9,7 @@ import { adminGetRoommatesWithoutHouse } from '@/api/generalAdminApi';
 import type { AdminRoommate } from '@/types';
 import { useTranslation } from 'react-i18next';
 import usePageTitle from "@/hooks/usePageTitle.ts";
+import InlineError from '@/components/InlineError';
 
 const AdminRoommatesWithoutHousePage = () => {
     const { t } = useTranslation();
@@ -16,20 +17,27 @@ const AdminRoommatesWithoutHousePage = () => {
 
     const [roommates, setRoommates] = useState<AdminRoommate[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0); // bumped by "Try again" to re-run the load
 
     usePageTitle(t('roommatesWithoutHouse'))
 
     useEffect(() => {
         const fetchRoommates = async () => {
+            setLoading(true);    // spinner again on "Try again"
+            setLoadError(false); // clear a previous failure
             try {
                 const data = await adminGetRoommatesWithoutHouse();
                 setRoommates(data);
+            } catch (err) {
+                console.error('Could not load roommates without house', err);
+                setLoadError(true);
             } finally {
                 setLoading(false);
             }
         };
-        fetchRoommates();
-    }, []);
+        void fetchRoommates(); // errors handled above
+    }, [reloadKey]); // reloadKey: bumped by "Try again"
 
     if (loading) return <LoadingSpinner />;
 
@@ -40,8 +48,14 @@ const AdminRoommatesWithoutHousePage = () => {
 
                     <h1 className="text-2xl font-bold text-slate-800">{t('roommatesWithoutHouse')}</h1>
 
-                    <PageTable
-                        tableId="admin-roommates-without-house-table"
+                    {/* error OR table, never both: the empty table would say "none found" (same as SearchHousesPage) */}
+                    {loadError ? (
+                        <div className="bg-white rounded-2xl shadow-md p-4"> {/* white card: red text is not readable on bg-gray-400 */}
+                            <InlineError message={t('couldNotLoadData')} onRetry={() => setReloadKey(k => k + 1)} />
+                        </div>
+                    ) : (
+                        <PageTable
+                            tableId="admin-roommates-without-house-table"
                         title={`${t('roommatesWithoutHouse')} (${roommates.length})`}
                         color="violet"
                         columns={[t('firstname'), t('lastname'), t('email'), t('gender'), '']}
@@ -65,6 +79,7 @@ const AdminRoommatesWithoutHousePage = () => {
                             </tr>
                         ))}
                     </PageTable>
+                    )}
 
                     <div className="flex justify-start">
                         <Button variant="outline" onClick={() => navigate('/admin')}>
