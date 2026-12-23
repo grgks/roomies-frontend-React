@@ -11,6 +11,7 @@ import type { Inquiry, Message } from '@/types';
 import { InquiryStatus } from '@/types/enums';
 import { useTranslation } from 'react-i18next';
 import useNotifications from '@/hooks/useNotifications';
+import axios from 'axios';
 
 const InquiryChatPage = () => {
     const { t } = useTranslation();
@@ -28,6 +29,8 @@ const InquiryChatPage = () => {
     const [invited, setInvited] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
     const bottomRef = useRef<HTMLDivElement>(null);
+    const [error, setError] = useState<string | null>(null); // i18n key: the first load failed (not 403/404)
+    const hasLoadedRef = useRef(false); // true after the first successful load: later failures are live refreshes
 
     const inquiryId = Number(id);
 
@@ -41,6 +44,11 @@ const InquiryChatPage = () => {
     useEffect(() => {
         const fetchData = async () => {
             try {
+                // malformed URL (e.g. /inquiries/abc): redirect like a 404, without calling the backend
+                if (!Number.isInteger(inquiryId) || inquiryId <= 0) {
+                    void navigate('/invitations');
+                    return; // finally still runs
+                }
                 // 403/404 land in catch: not my conversation, or it no longer exists.
                 // parallel: the two calls don't depend on each other
                 const [found, thread] = await Promise.all([
@@ -50,13 +58,25 @@ const InquiryChatPage = () => {
                 // status reloads too: an accept from the other side unlocks the input
                 setInquiry(found);
                 setMessages(thread);
-            } catch {
-                navigate('/invitations');
+                hasLoadedRef.current = true;
+            } catch (err) {
+                const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+                if (status === 403 || status === 404) {
+                    // not my conversation, or it no longer exists
+                    void navigate('/invitations');
+                } else if (hasLoadedRef.current) {
+                    // a live refresh failed (network blip): keep the user in the chat with what is loaded,
+                    // the next notification reloads it. Redirecting here would lose the text being typed
+                    console.error('Could not refresh inquiry thread', err);
+                } else {
+                    // first load failed (network, 5xx): show an error instead of redirecting
+                    setError('couldNotLoadMessages');
+                }
             } finally {
                 setLoading(false);
             }
         };
-        fetchData();
+        void fetchData(); // errors handled above
     }, [inquiryId, threadNotifCount, navigate]);
 
     useEffect(() => {
@@ -87,7 +107,7 @@ const InquiryChatPage = () => {
             await action();
         } catch {
             // e.g. already answered from another device, house full, invitation pending
-            setActionError(t('somethingWentWrong'));
+            setActionError('somethingWentWrong'); // i18n key, translated at render
         } finally {
             setActing(false);
         }
@@ -111,11 +131,25 @@ const InquiryChatPage = () => {
         setInvited(true);
     });
 
+    // time follows the selected language, same as MessageViewPage
+    const currentLocale = t("locale") !== "locale" ? t("locale") : undefined;
     const formatTime = (dateStr: string) =>
-        new Date(dateStr).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
+        new Date(dateStr).toLocaleTimeString(currentLocale, { hour: '2-digit', minute: '2-digit' });
 
     if (loading) return <LoadingSpinner />;
-    if (!inquiry) return null;
+
+    // first load failed for a reason other than 403/404 (network, 5xx): same full-page message as the other pages
+    if (error) {
+        return (
+            <Layout>
+                <div className="min-h-screen bg-slate-100 flex items-center justify-center">
+                    <p className="text-slate-600 text-lg">{t(error)}</p>
+                </div>
+            </Layout>
+        );
+    }
+
+    if (!inquiry) return null; // only while redirecting after a 403/404
 
     const isRecipient = inquiry.recipientId === roommateId;
     const isInitiator = inquiry.initiatorId === roommateId;
@@ -199,7 +233,7 @@ const InquiryChatPage = () => {
                     {/* action failed: status may have changed meanwhile */}
                     {actionError && (
                         <div className="bg-red-50 border border-red-200 rounded-xl p-3">
-                            <p className="text-sm text-red-600">{actionError}</p>
+                            <p className="text-sm text-red-600" role="alert">{t(actionError)}</p>
                         </div>
                     )}
 
@@ -247,7 +281,7 @@ const InquiryChatPage = () => {
                                 onKeyDown={e => {
                                     if (e.key === 'Enter' && !e.shiftKey) {
                                         e.preventDefault();
-                                        handleSend();
+                                        void handleSend(); // handleSend catches its own errors (sets actionError)
                                     }
                                 }}
                             />

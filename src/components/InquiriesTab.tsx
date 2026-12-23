@@ -9,15 +9,17 @@ import type { Inquiry } from '@/types';
 import type { RoommateProfile, HouseProfile } from '@/types/searchSchemas';
 import { InquiryStatus } from '@/types/enums';
 import useAuth from '@/hooks/useAuth';
-import LoadingSpinner from '@/components/LoadSpinner';
 import PageTable from '@/components/PageTable';
 import RoommateCharacteristics from '@/components/RoommateCharacteristics';
 import { useTranslation } from 'react-i18next';
+import InlineError from '@/components/InlineError';
+import LoadingSpinner from "@/components/LoadSpinner.tsx";
 
+// enum instead of string literals: a typo is caught by TypeScript, same as the rest of the file
 const statusColor = (status: string) => {
-    if (status === 'OPEN') return 'text-green-600 font-medium';
-    if (status === 'DECLINED') return 'text-red-500 font-medium';
-    if (status === 'CLOSED') return 'text-slate-400 font-medium';
+    if (status === InquiryStatus.OPEN) return 'text-green-600 font-medium';
+    if (status === InquiryStatus.DECLINED) return 'text-red-500 font-medium';
+    if (status === InquiryStatus.CLOSED) return 'text-slate-400 font-medium';
     return 'text-yellow-500 font-medium'; // PENDING
 };
 
@@ -28,6 +30,8 @@ const InquiriesTab = () => {
 
     const [inquiries, setInquiries] = useState<Inquiry[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0); // bumped by "Try again" to re-run the load
 
     // details of the people awaiting my decision, keyed by roommate id
     const [scores, setScores] = useState<Record<number, number>>({});
@@ -39,6 +43,8 @@ const InquiriesTab = () => {
 
     useEffect(() => {
         const load = async () => {
+            setLoading(true);    // spinner again on "Try again"
+            setLoadError(false); // clear a previous failure
             try {
                 const list = await getMyInquiries();
                 setInquiries(list);
@@ -88,14 +94,23 @@ const InquiriesTab = () => {
                 setProfiles(profileMap);
                 setHouseRatings(houseRatingMap);
                 setHouseProfiles(houseProfileMap);
+            } catch (err) {
+                // only getMyInquiries can land here: the details below it use allSettled
+                console.error('Could not load inquiries', err);
+                setLoadError(true);
             } finally {
                 setLoading(false);
             }
         };
-        load();
-    }, [roommateId, houseId]);
+        void load(); // errors handled above
+    }, [roommateId, houseId, reloadKey]); // reloadKey: bumped by "Try again"
 
     if (loading) return <LoadingSpinner fullScreen={false} />;
+
+    // getMyInquiries failed: inline error inside the tab, the rest of the page stays usable (same as the admin tabs)
+    if (loadError) {
+        return <InlineError message={t('couldNotLoadData')} onRetry={() => setReloadKey(k => k + 1)} />;
+    }
 
     // pending where I am the recipient (awaiting MY response)
     const pendingIncoming = inquiries.filter(
@@ -163,7 +178,7 @@ const InquiriesTab = () => {
         );
     };
 
-    const columns = [t('with'), t('house'), t('area'), 'Status'];
+    const columns = [t('with'), t('house'), t('area'), t('status')];
 
     return (
         <div className="flex flex-col gap-6">

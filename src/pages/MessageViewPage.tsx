@@ -20,6 +20,8 @@ const MessageViewPage = () => {
     const [content, setContent] = useState('');
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState(false);
+    const [error, setError] = useState<string | null>(null);         // i18n key: loading the chat failed
+    const [sendError, setSendError] = useState<string | null>(null); // i18n key: sending a message failed
     const bottomRef = useRef<HTMLDivElement>(null);
 
     const isHouseChat = !!houseIdParam;
@@ -48,16 +50,23 @@ const MessageViewPage = () => {
                     );
                     setMessages(conversation);
 
-                    // mark unread as read
+                    // mark unread as read: secondary, a failure must not hide the loaded conversation
                     const unread = received.filter(m => m.senderId === targetRoommateId && !m.isRead);
-                    await Promise.all(unread.map(m => markMessageAsRead(m.id)));
+                    try {
+                        await Promise.all(unread.map(m => markMessageAsRead(m.id)));
+                    } catch (err) {
+                        console.error('Could not mark messages as read', err);
+                    }
                 }
+            } catch {
+                // store the i18n key, translate at render: follows a language switch
+                setError('couldNotLoadMessages');
             } finally {
                 setLoading(false);
             }
         };
-        fetchData();
-    }, [houseIdParam, roommateIdParam]);
+        void fetchData(); // errors handled above
+    }, [isHouseChat, houseId, targetRoommateId]); // derived from the URL params + the user's own house
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -66,6 +75,7 @@ const MessageViewPage = () => {
     const handleSend = async () => {
         if (!content.trim() || !houseId) return;
         setSending(true);
+        setSendError(null); // clear a previous failure on a new attempt
         try {
             const msg = await sendMessage({
                 content,
@@ -75,20 +85,34 @@ const MessageViewPage = () => {
             setMessages(prev => [...prev, msg]);
             setContent('');
         } catch {
-            //console.error('Could not send message');
+            // the text stays in the box (setContent('') only runs on success): the user can retry
+            setSendError('couldNotSendMessage');
         } finally {
             setSending(false);
         }
     };
 
+    // time follows the selected language, same as ExpensesPage / TaskPage
+    const currentLocale = t("locale") !== "locale" ? t("locale") : undefined;
     const formatTime = (dateStr: string) =>
-        new Date(dateStr).toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' });
+        new Date(dateStr).toLocaleTimeString(currentLocale, { hour: '2-digit', minute: '2-digit' });
 
     if (loading) return <LoadingSpinner />;
 
+    // real failure (network, 5xx): show an error instead of a misleading "no messages yet"
+    if (error) {
+        return (
+            <Layout>
+                <div className="min-h-screen bg-slate-100 flex items-center justify-center">
+                    <p className="text-slate-600 text-lg">{t(error)}</p>
+                </div>
+            </Layout>
+        );
+    }
+
     const otherPerson = messages.find(m => m.senderId !== roommateId)?.senderFullName
         ?? messages.find(m => m.senderId === roommateId)?.receiverFullName
-        ?? 'Private Chat';
+        ?? t('privateChat');
 
     const title = isHouseChat ? `🏠 ${t('houseChat')}` : otherPerson;
 
@@ -135,6 +159,11 @@ const MessageViewPage = () => {
                         <div ref={bottomRef} />
                     </div>
 
+                    {/* inline feedback: the typed text stays in the box so the user can just retry */}
+                    {sendError && (
+                        <p className="text-sm text-red-600" role="alert">{t(sendError)}</p>
+                    )}
+
                     {/* Input */}
                     <div className="bg-white rounded-2xl shadow-md p-4 flex gap-3 items-end">
                         <textarea
@@ -146,7 +175,7 @@ const MessageViewPage = () => {
                             onKeyDown={e => {
                                 if (e.key === 'Enter' && !e.shiftKey) {
                                     e.preventDefault();
-                                    handleSend();
+                                    void handleSend(); // handleSend catches its own errors (sets sendError)
                                 }
                             }}
                         />
