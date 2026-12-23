@@ -63,7 +63,7 @@ const ExpensesPage = () => {
             }
         };
 
-        fetchData();
+        void fetchData();  // catches its own errors (sets error state)
     }, [houseId]);
 
     const onMarkAsPaid = async (splitId: number) => {
@@ -147,11 +147,17 @@ const ExpensesPage = () => {
                 <div className="flex items-center justify-between mb-6">
                     <h1 className="text-2xl font-bold text-slate-800">{t('expenses')}</h1>
                     <AddExpenseModal
-                        houseId={houseId!}
+                        houseId={houseId}
                         onExpenseAdded={async (expense) => {
                             setExpenses(prev => [...prev, expense]);
-                            const newSplits = await getMyExpenseSplits();
-                            setSplits(newSplits);
+                            setActionError(null); // clear a previous failure, same as onMarkAsPaid
+                            try {
+                                const newSplits = await getMyExpenseSplits();
+                                setSplits(newSplits);
+                            } catch {
+                                // the expense was saved; only the refresh of "My splits" failed
+                                setActionError('expenseAddedButSplitsNotRefreshed');
+                            }
                         }}
                     />
                 </div>
@@ -159,7 +165,6 @@ const ExpensesPage = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
                     {/* LEFT - My Splits / search actionsβ */}
-                    {/*  */}
                     <div>
                         <div className="flex gap-2 mb-2 items-center flex-wrap">
                             <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
@@ -221,7 +226,7 @@ const ExpensesPage = () => {
                                             )}
                                         </td>
                                         <td id={`split-amount-${split.id}`} className={`px-5 py-3 text-right font-semibold ${split.isPaid ? "text-green-600" : "text-red-500"}`}>
-                                            €{split.amount}
+                                            €{split.amount.toFixed(2)}
                                         </td>
                                         <td id={`split-action-${split.id}`} className="px-5 py-3">
                                             <input
@@ -278,7 +283,7 @@ const ExpensesPage = () => {
                                             )}
                                         </td>
                                         <td id={`expense-amount-${expense.id}`} className="px-5 py-3 text-right font-semibold text-violet-700">
-                                            €{expense.amount}
+                                            €{expense.amount.toFixed(2)}
                                         </td>
                                         <td className="px-5 py-3">
                                             <ExpenseInfoModal

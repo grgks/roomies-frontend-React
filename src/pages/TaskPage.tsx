@@ -26,6 +26,7 @@ const TaskPage = ( ) => {
     const navigate = useNavigate();
 
     const [error, setError] = useState<string | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null); // i18n key for a failed delete / status change
 
     const [myTasks, setMyTasks] = useState<Task[]>([]);
     const [houseTasks, setHouseTasks] = useState<Task[]>([]);
@@ -54,32 +55,37 @@ const TaskPage = ( ) => {
                 setRoommates(activeRoommates);
             } catch {
                 // real failure (network, 5xx): show the error instead of an unhandled rejection
-                setError(t('couldNotLoadTasks'));
+                // store the i18n key, translate at render: follows a language switch (same as ExpensesPage)
+                setError('couldNotLoadTasks');
             } finally {
                 setLoading(false);
             }
         };
-        fetchData();
+        void fetchData(); // catches its own errors (sets error state)
     }, [houseId]);
 
 
     const handleDelete = async (taskId: number) => {
+        setActionError(null); // clear a previous failure on a new attempt
         try {
             await deleteTask(taskId);
-            setMyTasks(prev => prev.filter(t => t.id !== taskId));
-            setHouseTasks(prev => prev.filter(t => t.id !== taskId));
+            setMyTasks(prev => prev.filter(x => x.id !== taskId));
+            setHouseTasks(prev => prev.filter(x => x.id !== taskId));
         } catch {
-            //console.error('Could not delete task');
+            // the task stays in the list; tell the user instead of failing silently
+            setActionError('couldNotDeleteTask');
         }
     };
 
     const handleStatusChange = async (taskId: number, status: string) => {
+        setActionError(null); // clear a previous failure on a new attempt
         try {
             const updated = await updateTaskStatusById(taskId, status);
-            setMyTasks(prev => prev.map(t => t.id === taskId ? updated : t));
-            setHouseTasks(prev => prev.map(t => t.id === taskId ? updated : t));
+            setMyTasks(prev => prev.map(x => x.id === taskId ? updated : x));
+            setHouseTasks(prev => prev.map(x => x.id === taskId ? updated : x));
         } catch {
-            //console.error('Could not update status');
+            // the select is controlled by task.taskStatus, so it goes back to the old value; tell the user why
+            setActionError('couldNotUpdateTaskStatus');
         }
     };
 
@@ -92,10 +98,14 @@ const TaskPage = ( ) => {
         : tasks;
 
     const filteredMyTasks = sortTasks(statusFilter === 'all' ? myTasks :
-        myTasks.filter(t => t.taskStatus === statusFilter));
+        myTasks.filter(x => x.taskStatus === statusFilter));
 
     const filteredHouseTasks = sortTasks(statusFilter === 'all' ? houseTasks :
-        houseTasks.filter(t => t.taskStatus === statusFilter));
+        houseTasks.filter(x => x.taskStatus === statusFilter));
+
+
+    // dates follow the selected language, same as ExpensesPage
+    const currentLocale = t("locale") !== "locale" ? t("locale") : undefined;
 
     // no house yet: same page background, the shared no-house card instead of the tables
     if (!houseId) {
@@ -115,7 +125,7 @@ const TaskPage = ( ) => {
         return (
             <Layout>
                 <div className="min-h-screen bg-sky-100 flex items-center justify-center">
-                    <p className="text-slate-600 text-lg">{error}</p>
+                    <p className="text-slate-600 text-lg">{t(error)}</p>
                 </div>
             </Layout>
         );
@@ -130,7 +140,7 @@ const TaskPage = ( ) => {
 
                     <div className="flex items-center justify-between">
                         <h1 className="text-2xl font-bold text-slate-800">{t("tasks")}</h1>
-                        <AddTaskModal houseId={houseId!} onTaskAdded={task => {
+                        <AddTaskModal houseId={houseId} onTaskAdded={task => {
                             setMyTasks(prev => [...prev, task]);
                             setHouseTasks(prev => [...prev, task]);
                         }}
@@ -162,13 +172,17 @@ const TaskPage = ( ) => {
                         </button>
                     </div>
 
+                    {/* inline feedback for delete / status change: same pattern as ExpensesPage */}
+                    {actionError && (
+                        <p className="text-sm text-red-600" role="alert">{t(actionError)}</p>
+                    )}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 min-w-0 [&>*]:min-w-0 [&>*]:overflow-hidden">
                         {/* My Tasks */}
                         <PageTable
                             tableId="my-tasks-table"
                             title={t('myTasks')}
                             color="indigo"
-                            columns={[t('task'), t('category'), "Status", t('dueDate'), "", "", ""]}
+                            columns={[t('task'), t('category'), t('status'), t('dueDate'), "", "", ""]}
                             isEmpty={filteredMyTasks.length === 0}
                             emptyMessage={t('noTasksAssignedToYou')}
                             maxHeight="400px"
@@ -183,7 +197,7 @@ const TaskPage = ( ) => {
                                         </span>
                                     </td>
                                     <td className="px-4 py-3 text-slate-500 text-xs">
-                                        {task.dueDate ? new Date(task.dueDate).toLocaleDateString('el-GR') : '—'}
+                                        {task.dueDate ? new Date(task.dueDate).toLocaleDateString(currentLocale) : '—'}
                                     </td>
                                     <td className="px-4 py-3">
                                         <select
@@ -198,8 +212,8 @@ const TaskPage = ( ) => {
                                     </td>
                                     <td className="px-4 py-3">
                                         <EditTaskModal task={task} onTaskUpdated={updated => {
-                                            setMyTasks(prev => prev.map(t => t.id === updated.id ? updated : t));
-                                            setHouseTasks(prev => prev.map(t => t.id === updated.id ? updated : t));
+                                            setMyTasks(prev => prev.map(x => x.id === updated.id ? updated : x));
+                                            setHouseTasks(prev => prev.map(x => x.id === updated.id ? updated : x));
                                         }} />
                                     </td>
                                     <td className="px-4 py-3">
@@ -219,7 +233,7 @@ const TaskPage = ( ) => {
                             tableId="house-tasks-table"
                             title={t('houseTasks')}
                             color="violet"
-                            columns={[t('task'), t('category'), "Status", t('dueDate'), ""]}
+                            columns={[t('task'), t('category'), t('status'), t('dueDate'), ""]}
                             isEmpty={filteredHouseTasks.length === 0}
                             emptyMessage={t('noHouseTasksYet')}
                             maxHeight="400px"
@@ -234,7 +248,7 @@ const TaskPage = ( ) => {
                                         </span>
                                     </td>
                                     <td className="px-4 py-3 text-slate-500 text-xs">
-                                        {task.dueDate ? new Date(task.dueDate).toLocaleDateString('el-GR') : '—'}
+                                        {task.dueDate ? new Date(task.dueDate).toLocaleDateString(currentLocale) : '—'}
                                     </td>
                                     <td className="px-4 py-3">
                                         <TaskInfoModal task={task} roommates={roommates} />

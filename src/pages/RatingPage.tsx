@@ -25,33 +25,36 @@ const RatingPage = () => {
     usePageTitle(t('ratings'))
 
     useEffect(() => {
-        const fetchData = async  () => {
-            if(!roommateId){
-                setError(t('couldNotLoadRatingsMakeSureYouAreRoommate'));
+        const fetchData = async () => {
+            // store i18n keys, translate at render: follows a language switch (same as ExpensesPage)
+            if (!roommateId) {
+                setError('couldNotLoadRatingsMakeSureYouAreRoommate');
                 setLoading(false);
                 return;
             }
             try {
                 const [given, received, average] = await Promise.all([
                     getMyRatings(),
-                    getRatingsByRoommateId(roommateId!),
-                    getAverageScoreForRoommateId(roommateId!),
+                    getRatingsByRoommateId(roommateId),
+                    getAverageScoreForRoommateId(roommateId),
                 ]);
                 setGivenRatings(given);
                 setReceivedRatings(received);
                 setWeightedOverall(average);
-        } catch {
-                setError(t('couldNotLoadRatings'));
-        } finally {
-            setLoading(false);}
-        }
-        fetchData()
+            } catch {
+                setError('couldNotLoadRatings');
+            } finally {
+                setLoading(false);
+            }
+        };
+        void fetchData(); // catches its own errors (sets error state)
     }, [roommateId]);
 
     if (loading) {
         return (
             <Layout>
-                <div className="min-h-screen bg-slate-300 flex items-center justify-center">
+                {/* same background as the page: no colour flash while loading */}
+                <div className="min-h-screen bg-teal-200 flex items-center justify-center">
                     <LoadSpinner />
                 </div>
             </Layout>
@@ -61,8 +64,8 @@ const RatingPage = () => {
     if (error) {
         return (
             <Layout>
-                <div className="min-h-screen bg-slate-300 flex items-center justify-center">
-                    <p className="text-slate-600 text-lg">{error}</p>
+                <div className="min-h-screen bg-teal-200 flex items-center justify-center">
+                    <p className="text-slate-600 text-lg">{t(error)}</p>
                 </div>
             </Layout>
         );
@@ -106,7 +109,8 @@ const RatingPage = () => {
                      {overallScore && (
                          <div className="flex justify-between items-center bg-indigo-50 rounded-xl px-5 py-3 text-sm font-medium text-indigo-700">
                              <span>{t('overall')}</span>
-                             <span>{overallScore} ⭐ {t('from')} {uniqueRaters} {uniqueRaters !== 1 ? t('roommates') : t('roommate')}</span>
+                             {/* i18next plural: picks ratedByRoommates_one / _other from count */}
+                             <span>{overallScore} ⭐ {t('ratedByRoommates', { count: uniqueRaters })}</span>
                          </div>
                      )}
 
