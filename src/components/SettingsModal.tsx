@@ -32,7 +32,8 @@ import { AVATARS } from '@/utils/constants';
 import { Gender } from '@/types/enums';
 import { RoommateUpdateSchema } from '@/types';
 import type { Roommate, RoommateUpdate, House } from '@/types';
-import {Link} from "react-router";
+import { Link } from 'react-router-dom';
+import InlineError from '@/components/InlineError';
 import SearchSettingsSection from '@/components/search/SearchSettingsSection';
 // import ConfirmDeleteModal from "@/components/ConfirmDeleteModal.tsx";
 
@@ -48,6 +49,9 @@ const SettingsModal = () => {
     const [profileError, setProfileError] = useState<string | null>(null);
     const [house, setHouse] = useState<House | null>(null);
     const [houseToggleLoading, setHouseToggleLoading] = useState(false);
+    const [loadError, setLoadError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);                        // bumped by "Try again" to re-run the load
+    const [actionError, setActionError] = useState<string | null>(null); // i18n key: avatar / house visibility failed
 
 
     const { logout, userEmail } = useAuth();
@@ -76,23 +80,33 @@ const SettingsModal = () => {
 
     useEffect(() => {
         if (open) {
-            Promise.all([
-                getCurrentRoommate(),
-                getMe(),
-                getMyHouse().catch(() => null)  // ο user maybe has not have house
-            ]).then(([roommateData, userData, houseData]) => {
-                setRoommate(roommateData);
-                setCurrentAvatarId(userData.avatarId);
-                setHouse(houseData);
-            }).catch(() => {});
+            const load = async () => {
+                setLoadError(false); // clear a previous failure (retry / reopen)
+                try {
+                    const [roommateData, userData, houseData] = await Promise.all([
+                        getCurrentRoommate(),
+                        getMe(),
+                        getMyHouse().catch(() => null), // the user may not have a house: never blocks the modal
+                    ]);
+                    setRoommate(roommateData);
+                    setCurrentAvatarId(userData.avatarId);
+                    setHouse(houseData);
+                } catch (err) {
+                    // roommate or user failed: inline error with "Try again", the profile form stays disabled
+                    console.error('Could not load settings data', err);
+                    setLoadError(true);
+                }
+            };
+            void load(); // errors handled above
         } else {
             setShowAvatarPicker(false);
             setShowProfileForm(false);
             setProfileSuccess(false);
             setProfileError(null);
+            setActionError(null);
             setHouse(null);
         }
-    }, [open]);
+    }, [open, reloadKey]); // reloadKey: bumped by "Try again"
 
     const currentAvatar = AVATARS.find(a => a.id === currentAvatarId);
 
@@ -101,17 +115,20 @@ const SettingsModal = () => {
         : userEmail?.[0]?.toUpperCase() ?? '?';
 
     const toggleLanguage = () => {
-        i18n.changeLanguage(i18n.language === 'el' ? 'en' : 'el');
+        i18n.changeLanguage(i18n.language === 'el' ? 'en' : 'el')
+            .catch(err => console.error('Could not change language', err)); // the current language simply stays
     };
 
     const handleAvatarSelect = async (avatarId: string) => {
         setAvatarLoading(true);
+        setActionError(null); // clear a previous failure on a new attempt
         try {
             await updateUserAvatar(avatarId);
             setCurrentAvatarId(avatarId);
             setShowAvatarPicker(false);
         } catch {
-            // silent fail. avatar stays the same
+            // avatar stays the same and the picker stays open; tell the user why
+            setActionError('somethingWentWrong');
         } finally {
             setAvatarLoading(false);
         }
@@ -125,13 +142,14 @@ const SettingsModal = () => {
             setProfileSuccess(true);
             setShowProfileForm(false);
         } catch {
-            setProfileError(t('couldNotUpdateProfile'));
+            setProfileError('couldNotUpdateProfile'); // i18n key, translated at render
         }
     };
 
     const onToggleHouseSearch = async () => {
         if (!house || !roommate) return;
         setHouseToggleLoading(true);
+        setActionError(null); // clear a previous failure on a new attempt
         try {
             const updated = await updateHouse(house.id, {
                 address: house.address,
@@ -142,7 +160,8 @@ const SettingsModal = () => {
             });
             setHouse(updated);
         } catch {
-            // silent fail
+            // the switch stays as it was (house unchanged); tell the user why
+            setActionError('somethingWentWrong');
         } finally {
             setHouseToggleLoading(false);
         }
@@ -161,7 +180,7 @@ const SettingsModal = () => {
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogDescription className="sr-only">{t('userSettings')}</DialogDescription>
             <DialogTrigger asChild>
-                <button className="text-white/70 hover:text-white transition" title="Settings" aria-label="Settings">
+                <button className="text-white/70 hover:text-white transition" title={t('settings')} aria-label={t('settings')}>
                     <Settings size={18} />
                 </button>
             </DialogTrigger>
@@ -200,12 +219,20 @@ const SettingsModal = () => {
                                 <p className="font-semibold text-sm text-slate-800">
                                     {roommate.firstname} {roommate.lastname}
                                 </p>
+                            ) : loadError ? (
+                                // load failed: not "Loading..." forever; the rest of the modal (language, logout...) still works
+                                <InlineError message={t('couldNotLoadData')} onRetry={() => setReloadKey(k => k + 1)} />
                             ) : (
-                                <p className="text-slate-400 text-sm">Loading...</p>
+                                <p className="text-slate-400 text-sm">{t('loading')}</p>
                             )}
                             <p className="text-xs text-slate-500">{userEmail}</p>
                         </div>
                     </div>
+
+                    {/* avatar / house visibility failed: one message for the small actions, same pattern as the pages */}
+                    {actionError && (
+                        <p className="text-xs text-red-500" role="alert">{t(actionError)}</p>
+                    )}
 
                     {/* Avatar Picker */}
                     {showAvatarPicker && (
@@ -235,7 +262,9 @@ const SettingsModal = () => {
                             </div>
                             <button
                                 onClick={() => { setShowProfileForm(p => !p); setProfileError(null); }}
-                                className="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer flex items-center gap-1">
+                                disabled={!roommate} // the form is only usable once it is filled with the user's current data
+                                className="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200
+                                text-slate-700 transition cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
                                 {showProfileForm ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                                 {showProfileForm ? t('cancel') : t('change')}
                             </button>
@@ -292,7 +321,7 @@ const SettingsModal = () => {
                                 </label>
 
                                 {profileError && (
-                                    <p className="text-xs text-red-500">{profileError}</p>
+                                    <p className="text-xs text-red-500" role="alert">{t(profileError)}</p>
                                 )}
                                 <button
                                     type="submit"
@@ -314,7 +343,10 @@ const SettingsModal = () => {
                             <p className="text-sm font-medium text-slate-700">{t('changePassword')}</p>
                         </div>
                         <button
-                            onClick={() => keycloak.login({ action: 'UPDATE_PASSWORD', redirectUri: window.location.href })}
+                            onClick={() => {
+                                keycloak.login({ action: 'UPDATE_PASSWORD', redirectUri: window.location.href })
+                                    .catch(err => console.error('Keycloak password redirect failed', err)); // same as login in AuthProvider
+                            }}
                             className="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
                             {t('change')}
                         </button>
