@@ -15,7 +15,7 @@ self.addEventListener('install', (event: ExtendableEvent) => {
     event.waitUntil(
         caches.open('offline-v1').then((cache) => cache.add('/offline.html'))
     );
-    self.skipWaiting();
+    void self.skipWaiting(); // per the SW spec this promise always resolves, nothing to catch
 });
 
 self.addEventListener('activate', (event) => {

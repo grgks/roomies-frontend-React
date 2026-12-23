@@ -17,6 +17,7 @@ i18n
         interpolation: {
             escapeValue: false, //  React already  escapes values
         },
-    });
+    })
+    .catch(err => console.error('i18n init failed', err)); // resources are bundled, so this is a last-resort log
 
 export default i18n;

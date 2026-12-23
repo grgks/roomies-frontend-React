@@ -15,7 +15,8 @@ export const connectStomp = (
     // guard: if a client already exists, tear it down before creating a new one
     // prevents orphaned connections accumulating on re-mount / re-connect
     if (client) {
-        client.deactivate();
+        client.deactivate().catch(err =>
+            console.error('[STOMP] Deactivate failed', err)); // old connection cleanup
         client = null;
     }
 
@@ -34,7 +35,15 @@ export const connectStomp = (
         onConnect: () => {
             console.info('[STOMP] Connected');
             client?.subscribe('/user/queue/notifications', (message) => {
-                const notification = JSON.parse(message.body);
+                // a malformed message is skipped; the connection keeps working for the next ones.
+                // try covers ONLY the parse: an error in onNotification must not be mislabelled as a parse error
+                let notification: unknown;
+                try {
+                    notification = JSON.parse(message.body);
+                } catch (err) {
+                    console.error('[STOMP] Could not parse notification', err);
+                    return;
+                }
                 onNotification(notification);  //from NotificationContext
             });
         },
@@ -53,6 +62,7 @@ export const connectStomp = (
 };
 
 export const disconnectStomp = () => {
-    client?.deactivate();
+    client?.deactivate().catch(err =>
+        console.error('[STOMP] Deactivate failed', err)); // cleanup: nothing to show the user
     client = null;
 };
