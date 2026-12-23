@@ -20,12 +20,14 @@ const LoginPage = () => {
     const { t, i18n } = useTranslation();
 
     const toggleLanguage = () => {
-        i18n.changeLanguage(i18n.language === 'el' ? 'en' : 'el');
+        i18n.changeLanguage(i18n.language === 'el' ? 'en' : 'el')
+            .catch(err => console.error('Could not change language', err)); // same as SettingsModal
     };
 
-    const register = () => keycloak.register({
-        redirectUri: window.location.origin,
-    });
+    const register = () => {
+        keycloak.register({ redirectUri: window.location.origin })
+            .catch(err => console.error('Keycloak register redirect failed', err)); // same as login in AuthProvider
+    };
 
     usePageTitle(t('login'))
 

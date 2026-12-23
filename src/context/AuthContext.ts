@@ -13,6 +13,7 @@ interface AuthContextType {
     login: (returnTo?: string) => void;
     logout: () => void;
     refreshAuth: () => Promise<void>;
+    setAvatarId: (avatarId: string) => void; // after an avatar change: the Header updates without a new login
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);

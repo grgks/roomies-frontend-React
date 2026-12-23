@@ -112,7 +112,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             }
         };
 
-        initAuth();
+        void initAuth();  // initAuth catches its own errors (try/catch/finally)
         return () => { cancelled = true; };
     }, []);
 
@@ -123,12 +123,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const safePath = returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') && !returnTo.startsWith('/\\')
             ? returnTo
             : '/';
-        keycloak.login({ redirectUri: window.location.origin + safePath });
+        keycloak.login({ redirectUri: window.location.origin + safePath })
+            .catch(err => console.error('Keycloak login redirect failed', err)); // rare: only builds the URL and redirects
     };
 
+    // Never rejects: the Keycloak logout must run even if the backend call fails (deploy, timeout, 500),
+    // otherwise the user would think they logged out while the Keycloak session stays open
     const logout = async () => {
-        await axiosInstance.post('/api/auth/logout');
-        keycloak.logout({ redirectUri: window.location.origin });
+        try {
+            await axiosInstance.post('/api/auth/logout'); // backend clears the httpOnly cookies
+        } catch (err) {
+            console.error('Backend logout failed, continuing with Keycloak logout', err);
+        }
+        keycloak.logout({ redirectUri: window.location.origin })
+            .catch(err => console.error('Keycloak logout failed', err));
     };
 
     const refreshAuth = async () => {
@@ -153,7 +161,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             isAuthenticated, isLoading, userEmail,
             hasRoommate, roommateId, houseId, avatarId,
             isAdmin, isSuperAdmin,
-             login, logout, refreshAuth
+             login, logout, refreshAuth, setAvatarId
         }}>
             {children}
         </AuthContext.Provider>

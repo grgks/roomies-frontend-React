@@ -10,12 +10,15 @@ import FormField from "@/components/FormField.tsx";
 import {useTranslation} from "react-i18next";
 import usePageTitle from "@/hooks/usePageTitle.ts";
 import keycloak from "@/services/keycloakService.ts";
+import { useState } from 'react';
+import axios from 'axios';
 
 const createCompleteProfileSchema = (t: (key: string) => string) => z.object({
     phoneNumber: z.string().regex(/^[0-9]{10}$/, t('phoneNumberMustBe10Digits')),
     firstname: z.string().min(1),
     lastname: z.string().min(1),
-    gender: z.enum(Object.values(Gender) as [string, ...string[]], { error: t('selectGender') }),});
+    gender: z.enum(Object.values(Gender) as [string, ...string[]], { error: t('selectGender') }),
+});
 
 type CompleteProfileForm = z.infer<ReturnType<typeof createCompleteProfileSchema>>;
 
@@ -23,6 +26,7 @@ const ProfilePage = () => {
 
     const{ t } = useTranslation();
     const navigate = useNavigate();
+    const [submitError, setSubmitError] = useState<string | null>(null); // i18n key: profile setup failed
 
     const CompleteProfileSchema = createCompleteProfileSchema(t);
 
@@ -37,12 +41,13 @@ const ProfilePage = () => {
     const { refreshAuth } = useAuth();
 
     const onSubmit = async (data: CompleteProfileForm) => {
+        setSubmitError(null); // clear a previous failure on a new attempt
         try {
-            // 1. Create User in DB. ignore 409 (already exists)
-            try{
-                await syncCreateUser({phoneNumber: data.phoneNumber});
-            } catch {
-                // 409 = user already exists.  continue
+            // 1. Create User in DB. ignore ONLY 409 (already exists, e.g. a retry after a failed step 2)
+            try {
+                await syncCreateUser({ phoneNumber: data.phoneNumber });
+            } catch (err) {
+                if (!(axios.isAxiosError(err) && err.response?.status === 409)) throw err;
             }
 
             // 2. Create Roommate
@@ -52,11 +57,12 @@ const ProfilePage = () => {
                 gender: data.gender,
             });
 
-            // 3. Redirect to dashboard
+            // 3. Continue to the search profile setup
             await refreshAuth();    // update hasRoommate -> true
-            navigate('/setup-search-profile');
-        } catch (error) {
-            //console.error('Profile setup failed:', error);
+            void navigate('/setup-search-profile');
+        } catch {
+            // the user stays on the page with the message; the form keeps its values for a retry
+            setSubmitError('couldNotCompleteProfile');
         }
     };
 
@@ -100,6 +106,13 @@ const ProfilePage = () => {
                             ))}
                         </select>
                     </FormField>
+
+                    {/* the form keeps its values: pressing again is safe (an existing user is a 409, ignored) */}
+                    {submitError && (
+                        <p className="text-sm text-red-600 bg-white/70 rounded-lg px-3 py-2" role="alert"> {/* light box: readable over the background photo */}
+                            {t(submitError)}
+                        </p>
+                    )}
 
                     <button
                         type="submit"

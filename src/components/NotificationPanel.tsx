@@ -50,7 +50,7 @@ const NotificationPanel = ({ open, onClose }: NotificationPanelProps) => {
         if (notification.id && !notification.isRead) {
             markAsRead(notification.id);
         }
-        navigate(getNotificationRoute(notification));
+        void navigate(getNotificationRoute(notification));
         onClose();
     };
 
@@ -72,7 +72,7 @@ const NotificationPanel = ({ open, onClose }: NotificationPanelProps) => {
                                 {t('markAllRead')}
                             </button>
                         )}
-                        <button onClick={onClose} className="text-slate-500 hover:text-slate-600" aria-label="Close notifications">
+                        <button onClick={onClose} className="text-slate-500 hover:text-slate-600" aria-label={t('close')}>
                             <X size={15} />
                         </button>
                     </div>
@@ -115,7 +115,7 @@ const NotificationPanel = ({ open, onClose }: NotificationPanelProps) => {
                                         {n.message}
                                     </p>
                                     <p className="text-xs text-slate-400 mt-0.5">
-                                        {new Date(n.createdAt).toLocaleTimeString('el-GR', {
+                                        {new Date(n.createdAt).toLocaleTimeString(t('locale'), { // follows the selected language ("el" / "en")
                                             hour: '2-digit', minute: '2-digit'
                                         })}
                                     </p>

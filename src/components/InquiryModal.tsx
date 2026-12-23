@@ -8,6 +8,7 @@ import FormField from '@/components/FormField';
 import { createInquiry } from '@/api/inquiryApi';
 import { InquiryMessageInsertSchema, type InquiryMessageInsert } from '@/types';
 import { useTranslation } from 'react-i18next';
+import axios from 'axios';
 
 interface InquiryModalProps {
     houseId: number;
@@ -33,14 +34,14 @@ const InquiryModal = ({ houseId, recipientId, disabled }: InquiryModalProps) => 
             const inquiry = await createInquiry({ houseId, recipientId, content: data.content });
             reset();
             setOpen(false);
-            navigate(`/inquiries/${inquiry.id}`);
-        } catch (error: unknown) {
-            const status = (error as { response?: { status: number } })?.response?.status;
-            if (status === 409) setServerError(t('inquiryCooldown'));
-
+            void navigate(`/inquiries/${inquiry.id}`);
+        } catch (error) {
+            // same status check as InquiryChatPage / AdminDashboardPage; i18n keys, translated at render
+            const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+            if (status === 409) setServerError('inquiryCooldown');
             // 403 covers several backend rules (hidden house, already a member...): one honest message
-            else if (status === 403) setServerError(t('inquiryNotAllowed'));
-            else setServerError(t('somethingWentWrong'));
+            else if (status === 403) setServerError('inquiryNotAllowed');
+            else setServerError('somethingWentWrong');
         }
     };
 
@@ -70,7 +71,7 @@ const InquiryModal = ({ houseId, recipientId, disabled }: InquiryModalProps) => 
                         />
                     </FormField>
 
-                    {serverError && <p className="text-sm text-red-500">{serverError}</p>}
+                    {serverError && <p className="text-sm text-red-500" role="alert">{t(serverError)}</p>}
 
                     <button
                         type="submit"

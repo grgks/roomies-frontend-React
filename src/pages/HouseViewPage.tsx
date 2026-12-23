@@ -62,10 +62,14 @@ const HouseViewPage = () => {
                 setHouse(myHouse);
                 setRoommates(activeRoommates);
 
-                const scores = await fetchAverageScores(activeRoommates);
-                setAverageScores(scores);
-
                 setArea(houseArea);
+
+                // scores are secondary: if they fail, show the roommates with '-' instead of losing the page
+                try {
+                    setAverageScores(await fetchAverageScores(activeRoommates));
+                } catch (err) {
+                    console.error('Could not load roommate scores', err);
+                }
 
                 // load house profile
                 try {
@@ -80,21 +84,25 @@ const HouseViewPage = () => {
                 setLoading(false);
             }
         };
-        fetchData();
+        void fetchData(); // errors handled above
     }, [houseId]);
 
     const [leaveOpen, setLeaveOpen] = useState(false);
     const [leaving, setLeaving] = useState(false);
+    const [leaveError, setLeaveError] = useState<string | null>(null); // i18n key: leaving the house failed
 
     const handleLeave = async () => {
         if (!houseId) return;
+        setLeaving(true);    // disables the confirm button: no second leave request on a double click
+        setLeaveError(null); // clear a previous failure on a new attempt
         try {
             await handleLeaveHouse(houseId);
             await refreshAuth();
-            navigate('/dashboard');
+            void navigate('/dashboard');
         } catch {
+            // the dialog stays open with the message, the user can retry or cancel
+            setLeaveError('couldNotLeaveHouse');
             setLeaving(false);
-            //console.error('Could not leave house');
         }
     };
 
@@ -104,8 +112,9 @@ const HouseViewPage = () => {
         try {
             const profile = await getMyHouseProfile();
             setHouseProfile(profile);
-        } catch {
-            // silent
+        } catch (err) {
+            // the profile was saved; only the refresh failed: the button text may stay stale until reload
+            console.error('Could not reload house profile', err);
         }
     };
 
@@ -116,8 +125,8 @@ const HouseViewPage = () => {
     if (error || !house) {
         return (
             <Layout>
-                <div className="min-h-screen bg-slate-100 flex items-center justify-center">
-                    <p className="text-slate-600">{error ?? t('houseNotFound')}</p>
+                <div className="min-h-screen bg-violet-300 flex items-center justify-center"> {/* same background as the page */}
+                    <p className="text-slate-600 text-lg">{error ? t(error) : t('houseNotFound')}</p>
                 </div>
             </Layout>
         );
@@ -250,6 +259,9 @@ const HouseViewPage = () => {
                                 </DialogHeader>
                                 <div className="flex flex-col gap-4 mt-2">
                                     <p className="text-sm text-slate-600">{t('leaveHouseConfirmMessage')}</p>
+                                    {leaveError && (
+                                        <p className="text-sm text-red-600" role="alert">{t(leaveError)}</p>
+                                    )}
                                     <div className="flex gap-2 justify-end">
                                         <Button variant="outline" onClick={() => setLeaveOpen(false)}>
                                             {t('cancel')}

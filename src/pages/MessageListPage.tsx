@@ -9,6 +9,7 @@ import { getActiveRoommates } from '@/api/roommateApi';
 import type { Message, Roommate } from '@/types';
 import {useTranslation} from "react-i18next";
 import usePageTitle from "@/hooks/usePageTitle.ts";
+import { NoHouseCard } from "@/components/NoHouseActions.tsx";
 
 const MessageListPage = () => {
     const { t } = useTranslation();
@@ -21,14 +22,16 @@ const MessageListPage = () => {
 
     const [unreadByRoommate, setUnreadByRoommate] = useState<Set<number>>(new Set());
     const [hasUnreadHouse, setHasUnreadHouse] = useState(false);
+    const [error, setError] = useState<string | null>(null); // i18n key, translated at render
 
     usePageTitle(t('messages'))
 
     useEffect(() => {
+        // no house yet is a normal state, not an error: the no-house card is rendered below
         if (!houseId) {
-        setLoading(false);
-        return;
-    }
+            setLoading(false);
+            return;
+        }
         const fetchData = async () => {
             try {
                 const [msgs, rms, unread] = await Promise.all([
@@ -46,27 +49,42 @@ const MessageListPage = () => {
                 setRoommates(rms.filter(r => r.id !== roommateId));
                 const unreadIds = new Set(unread.map(m => m.senderId));
                 setUnreadByRoommate(unreadIds);
+            } catch {
+                // store the i18n key, translate at render: follows a language switch
+                setError('couldNotLoadMessages');
             } finally {
                 setLoading(false);
             }
         };
-        fetchData();
-    }, [houseId]);
-
-    // Group private messages by conversation partner
-    const privateConversations = roommates.map(r => ({
-        roommate: r,
-    }));
+        void fetchData(); // errors handled above
+    }, [houseId, roommateId]); // roommateId: used to filter the user out of the list
 
     if (loading) return <LoadingSpinner />;
 
-    if (!houseId) return (
-        <Layout>
-            <div className="bg-slate-100 min-h-screen flex items-center justify-center">
-                <p className="text-slate-500">{t('youNeedToBeInAHouseToUseMessages')}.</p>
-            </div>
-        </Layout>
-    );
+    // no house yet: same page background, the shared no-house card (same as Roommates / Expenses / Tasks)
+    if (!houseId) {
+        return (
+            <Layout>
+                <div className="bg-emerald-200 px-6 pb-20 min-h-screen">
+                    <div className="max-w-3xl mx-auto flex flex-col gap-6">
+                        <h1 className="text-2xl font-bold text-slate-800">{t('messages')}</h1>
+                        <NoHouseCard />
+                    </div>
+                </div>
+            </Layout>
+        );
+    }
+
+    // real failure (network, 5xx): show an error instead of a misleading "no messages yet"
+    if (error) {
+        return (
+            <Layout>
+                <div className="min-h-screen bg-emerald-200 flex items-center justify-center">
+                    <p className="text-slate-600 text-lg">{t(error)}</p>
+                </div>
+            </Layout>
+        );
+    }
 
     return (
         <Layout>
@@ -120,11 +138,11 @@ const MessageListPage = () => {
                                 onMessageSent={() => {}}
                             />
                         </div>
-                        {privateConversations.length === 0 ? (
+                        {roommates.length === 0 ? (
                             <p className="text-slate-400 text-sm">{t('noRoommatesYet')}</p>
                         ) : (
                             <div className="flex flex-col gap-2 max-h-48 overflow-y-auto">
-                                {privateConversations.map(({ roommate }) => (
+                                {roommates.map(roommate => (
                                     <div
                                         key={roommate.id}
                                         className="flex items-center justify-between border-b pb-2"

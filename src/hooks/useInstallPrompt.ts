@@ -50,12 +50,19 @@ const useInstallPrompt = () => {
     }, []);
 
     // Called when the user taps our install button (Android/Chrome).
+    // Never rejects: safe to pass directly as onClick
     const promptInstall = async () => {
         if (!deferredPrompt) return;
-        await deferredPrompt.prompt();
-        await deferredPrompt.userChoice;
-        // The event can only be used once. clear it after.
-        setDeferredPrompt(null);
+        try {
+            await deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+        } catch (err) {
+            console.error('Install prompt failed', err);
+        } finally {
+            // The event can only be used once, even after a failure: clearing it makes canInstall false,
+            // so the button falls back to the manual install hint (a new beforeinstallprompt re-enables it)
+            setDeferredPrompt(null);
+        }
     };
 
     return {

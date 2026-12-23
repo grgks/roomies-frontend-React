@@ -7,6 +7,8 @@ import type { HousePreferencesUpsert } from '@/types/searchSchemas';
 import type { City, Area } from '@/types';
 import { getMyHousePreferences, upsertMyHousePreferences } from '@/api/searchApi';
 import { getAllCities, getAllAreas } from '@/api/staticApi';
+import InlineError from '@/components/InlineError';
+import axios from 'axios';
 
 interface HousePreferencesFormProps {
     onSuccess?: () => void;
@@ -16,6 +18,8 @@ const HousePreferencesForm = ({ onSuccess }: HousePreferencesFormProps) => {
     const { t } = useTranslation();
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0); // bumped by "Try again" to re-run the load
     const [cities, setCities] = useState<City[]>([]);
     const [allAreas, setAllAreas] = useState<Area[]>([]);
     const [filteredAreas, setFilteredAreas] = useState<Area[]>([]);
@@ -45,34 +49,52 @@ const HousePreferencesForm = ({ onSuccess }: HousePreferencesFormProps) => {
     }, [selectedCityId, allAreas, setValue]);
 
     useEffect(() => {
-        Promise.all([
-            getAllCities(),
-            getAllAreas(),
-            getMyHousePreferences(), // returns null for 204.  handled by if (prefsData) below
-        ]).then(([citiesData, areasData, prefsData]) => {
-            setCities(citiesData);
-            setAllAreas(areasData);
-
-            if (prefsData) {
-                // Pre-filter areas for the saved city
-                if (prefsData.cityId) {
-                    setFilteredAreas(areasData.filter((a) => a.cityId === Number(prefsData.cityId)));
-                }
-                reset({
-                    cityId: prefsData.cityId ?? undefined,
-                    areaId: prefsData.areaId ?? undefined,
-                    minRooms: prefsData.minRooms ?? undefined,
-                    maxRooms: prefsData.maxRooms ?? undefined,
-                    hasPhotosOnly: prefsData.hasPhotosOnly ?? false,
-                    minBudget: prefsData.minBudget ?? undefined,
-                    maxBudget: prefsData.maxBudget ?? undefined,
-                    requiresHeating: prefsData.requiresHeating ?? false,
-                    requiresAirConditioning: prefsData.requiresAirConditioning ?? false,
-                    requiresFurnished: prefsData.requiresFurnished ?? false,
+        const load = async () => {
+            setLoading(true);    // loading text again on "Try again"
+            setLoadError(false); // clear a previous failure
+            try {
+                // legacy 404 = no preferences yet: turned into null HERE, so cities/areas still load
+                // (inside Promise.all a rejection would discard their results too)
+                const prefsOrNull = getMyHousePreferences().catch((err: unknown) => {
+                    if (axios.isAxiosError(err) && err.response?.status === 404) return null;
+                    throw err; // any other failure stays a real failure
                 });
+                const [citiesData, areasData, prefsData] = await Promise.all([
+                    getAllCities(),
+                    getAllAreas(),
+                    prefsOrNull, // null for 204 or legacy 404: handled by if (prefsData) below
+                ]);
+                setCities(citiesData);
+                setAllAreas(areasData);
+
+                if (prefsData) {
+                    // Pre-filter areas for the saved city
+                    if (prefsData.cityId) {
+                        setFilteredAreas(areasData.filter((a) => a.cityId === Number(prefsData.cityId)));
+                    }
+                    reset({
+                        cityId: prefsData.cityId ?? undefined,
+                        areaId: prefsData.areaId ?? undefined,
+                        minRooms: prefsData.minRooms ?? undefined,
+                        maxRooms: prefsData.maxRooms ?? undefined,
+                        hasPhotosOnly: prefsData.hasPhotosOnly ?? false,
+                        minBudget: prefsData.minBudget ?? undefined,
+                        maxBudget: prefsData.maxBudget ?? undefined,
+                        requiresHeating: prefsData.requiresHeating ?? false,
+                        requiresAirConditioning: prefsData.requiresAirConditioning ?? false,
+                        requiresFurnished: prefsData.requiresFurnished ?? false,
+                    });
+                }
+            } catch (err) {
+                // a real failure (cities, areas or preferences): we don't know the saved preferences, so the form must not be shown
+                console.error('Could not load house preferences', err);
+                setLoadError(true);
+            } finally {
+                setLoading(false);
             }
-        }).finally(() => setLoading(false));
-    }, [reset]);
+        };
+        void load(); // errors handled above
+    }, [reset, reloadKey]); // reloadKey: bumped by "Try again"
 
     const onSubmit = async (data: HousePreferencesUpsert) => {
         setError(null);
@@ -80,12 +102,21 @@ const HousePreferencesForm = ({ onSuccess }: HousePreferencesFormProps) => {
             await upsertMyHousePreferences(data);
             onSuccess?.();
         } catch {
-            setError(t('couldNotSavePreferences'));
+            setError('couldNotSavePreferences'); // i18n key, translated at render
         }
     };
 
     if (loading) {
         return <p className="text-xs text-slate-400 pl-7">{t('loading')}</p>;
+    }
+
+    // load failed: never show the form with empty values, saving it would overwrite the user's saved preferences
+    if (loadError) {
+        return (
+            <div className="pl-7">
+                <InlineError message={t('couldNotLoadData')} onRetry={() => setReloadKey(k => k + 1)} />
+            </div>
+        );
     }
 
     return (
@@ -209,7 +240,7 @@ const HousePreferencesForm = ({ onSuccess }: HousePreferencesFormProps) => {
                 />
             </label>
 
-            {error && <p className="text-xs text-red-500">{error}</p>}
+            {error && <p className="text-xs text-red-500" role="alert">{t(error)}</p>}
 
             <button
                 type="submit"

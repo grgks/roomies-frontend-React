@@ -43,6 +43,8 @@ const RoommateListPage = () => {
     // false when the user has no house yet: the page shows the no-house actions instead of the table
     const [hasHouse, setHasHouse] = useState(true);
 
+    const [error, setError] = useState<string | null>(null); // i18n key, translated at render
+
     usePageTitle(t('roommates'))
 
     const handleOpenRatingModal = async (roommate: Roommate) => {
@@ -76,18 +78,24 @@ const RoommateListPage = () => {
                 }
                 setOwnerId(myHouse.ownerId);
                 setSelectedHouseRating(myHouse.averageRating ?? null);
-                setRoommates(active.filter(r => r.id !== roommateId));
+                const others = active.filter(r => r.id !== roommateId); // the user is not listed in their own table
+                setRoommates(others);
                 setRatedIds(new Set(myRatings.map(r => r.toRoommateId)));
-                const s = await fetchAverageScores(active);
-                setScores(s);
+                // scores are secondary: if they fail, show the roommates with '-' instead of losing the page
+                try {
+                    setScores(await fetchAverageScores(others)); // only the listed roommates: no request for the user's own score
+                } catch (err) {
+                    console.error('Could not load roommate scores', err);
+                }
             } catch {
-                // real failure (network, 5xx): keep the empty table instead of an unhandled rejection
+                // real failure (network, 5xx): show an error instead of a misleading "no roommates yet"
+                setError('couldNotLoadRoommates');
             } finally {
                 setLoading(false);
             }
         };
-        fetchData();
-    }, [houseId]);
+        void fetchData(); // catches its own errors (sets error state)
+    }, [houseId, roommateId]);
 
     if (loading) return <LoadingSpinner />;
 
@@ -100,6 +108,17 @@ const RoommateListPage = () => {
                         <h1 className="text-2xl font-bold text-slate-800">{t('roommates')}</h1>
                         <NoHouseCard />
                     </div>
+                </div>
+            </Layout>
+        );
+    }
+
+    // real failure (network, 5xx): same full-page message as ExpensesPage / TaskPage
+    if (error) {
+        return (
+            <Layout>
+                <div className="min-h-screen bg-orange-200 flex items-center justify-center">
+                    <p className="text-slate-600 text-lg">{t(error)}</p>
                 </div>
             </Layout>
         );
@@ -165,7 +184,11 @@ const RoommateListPage = () => {
                             open={rateModalOpen}
                             onOpenChange={setRateModalOpen}
                             roommate={selectedForRating}
-                            onRated={() => setSelectedForRating(null)}
+                            onRated={() => {
+                                // disable the star button right away: the backend rejects a second rating
+                                setRatedIds(prev => new Set(prev).add(selectedForRating.id));
+                                setSelectedForRating(null);
+                            }}
                         />
                     )}
                     <RatingInfoModal

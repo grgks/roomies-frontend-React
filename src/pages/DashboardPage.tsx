@@ -2,7 +2,7 @@ import Header from "@/components/Header.tsx";
 import Footer from "@/components/Footer.tsx";
 import {Home, Info, Mail, Search} from "lucide-react";
 import useAuth from "@/hooks/useAuth.ts";
-import {useNavigate} from "react-router-dom";
+import {Link, useNavigate} from "react-router-dom";
 import {Button} from "@/components/ui/button.tsx";
 import FireAnimation from "@/components/FireAnimation.tsx";
 import {useEffect, useState} from "react";
@@ -10,7 +10,6 @@ import type {House, Roommate} from "@/types";
 import {getMyHouse} from "@/api/houseApi.ts";
 import {getActiveRoommates} from "@/api/roommateApi.ts";
 import {useTranslation} from "react-i18next";
-import {Link} from "react-router";
 import AiReportCard from "@/components/AiReportCard.tsx";
 import {usePushNotifications} from "@/hooks/usePushNotifications.ts";
 
@@ -28,21 +27,21 @@ const DashboardPage = () => {
     // updated elsewhere (e.g. accepting an invitation) before navigating away
     // and back to this page.
     useEffect(() => {
-        refreshAuth();
+        void refreshAuth(); // catches its own errors (AuthProvider)
     }, []);
 
     // Request push notification permission once after login.
     // The browser remembers the user's choice. if already granted or denied,
     // it won't show the prompt again. Only triggers on first visit.
     useEffect(() => {
-        requestPushPermission();
+        void requestPushPermission(); // catches its own errors, resolves to false on failure
     }, []);
 
     useEffect(() => {
         if (!houseId) return;
         Promise.all([getMyHouse(), getActiveRoommates()])
             .then(([h, r]) => { setHouse(h); setRoommates(r); })
-            .catch(() => {});
+            .catch(err => console.error('Could not load mirror info', err)); // decorative: mirror just stays hidden
     }, [houseId]);
 
     return (

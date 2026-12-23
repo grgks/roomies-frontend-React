@@ -5,6 +5,7 @@ import { createRating } from '@/api/ratingApi';
 import { RatingCategory } from '@/types/enums';
 import type { Roommate } from '@/types';
 import { useTranslation } from 'react-i18next';
+import axios from 'axios';
 
 interface RateRoommateModalProps {
     open: boolean;
@@ -21,30 +22,42 @@ const RateRoommateModal = ({ open, onOpenChange, roommate, onRated }: RateRoomma
         Object.fromEntries(CATEGORIES.map(c => [c, 3]))
     );
     const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null); // i18n key: some categories were not saved
 
     const handleSubmit = async () => {
         setSubmitting(true);
-        try {
-            await Promise.all(
-                CATEGORIES.map(category =>
-                    createRating({
-                        toRoommateId: roommate.id,
-                        category,
-                        score: scores[category],
-                    })
-                )
-            );
+        setSubmitError(null); // clear a previous failure on a new attempt
+        // one request per category, each saved independently by the backend: allSettled shows every result
+        const results = await Promise.allSettled(
+            CATEGORIES.map(category =>
+                createRating({
+                    toRoommateId: roommate.id,
+                    category,
+                    score: scores[category],
+                })
+            )
+        );
+        setSubmitting(false);
+
+        // done = saved now, or 409 = already saved for this category (RatingServiceImpl: duplicate check per category)
+        const allDone = results.every(r =>
+            r.status === 'fulfilled' ||
+            (axios.isAxiosError(r.reason) && r.reason.response?.status === 409)
+        );
+
+        if (allDone) {
             onRated?.();
-        } catch {
-            //console.error('Could not submit ratings');
-        } finally {
-            setSubmitting(false);
             onOpenChange(false);
+        } else {
+            // some category failed: keep the modal open; a retry re-sends all, the saved ones just answer 409
+            console.error('Could not submit all ratings', results.filter(r => r.status === 'rejected'));
+            setSubmitError('couldNotSubmitRatings');
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        //a closed modal reopens clean, same as InquiryModal
+        <Dialog open={open} onOpenChange={o => { if (!o) setSubmitError(null); onOpenChange(o); }}>
             <DialogTrigger asChild>
                 <span className="hidden" />
             </DialogTrigger>
@@ -75,6 +88,12 @@ const RateRoommateModal = ({ open, onOpenChange, roommate, onRated }: RateRoomma
                             </div>
                         </div>
                     ))}
+
+                    {/* some categories failed: the modal stays open, pressing again sends only what is missing (saved ones answer 409) */}
+                    {submitError && (
+                        <p className="text-sm text-red-600" role="alert">{t(submitError)}</p>
+                    )}
+
                     <Button
                         disabled={submitting}
                         onClick={handleSubmit}

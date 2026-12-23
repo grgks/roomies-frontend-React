@@ -17,6 +17,7 @@ import { getAverageScoreForRoommateIdByCategory } from '@/api/ratingApi';
 import RatingInfoModal from '@/components/RatingInfoModal';
 import { getHouse, getMyHouse } from '@/api/houseApi';
 import { useTranslation } from 'react-i18next';
+import InlineError from '@/components/InlineError';
 
 const statusColor = (status: string) => {
     if (status === 'ACCEPTED') return 'text-green-600 font-medium';
@@ -42,9 +43,14 @@ const InvitationsTab = () => {
     const [modalOpen, setModalOpen] = useState(false);
     const [isFull, setIsFull] = useState(false);
     const [selectedHouseId, setSelectedHouseId] = useState<number | null>(null);
+    const [loadError, setLoadError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);                        // bumped by "Try again" to re-run the load
+    const [actionError, setActionError] = useState<string | null>(null); // i18n key: accept / reject / cancel failed
 
     useEffect(() => {
         const fetchData = async () => {
+            setLoading(true);    // spinner again on "Try again"
+            setLoadError(false); // clear a previous failure
             try {
                 const [inc, out] = await Promise.all([
                     getMyIncomingInvitations({ pageSize: 100 }),
@@ -53,30 +59,40 @@ const InvitationsTab = () => {
                 setIncoming(inc.reverse());
                 setOutgoing(out.reverse());
 
+                // house info is secondary: on failure keep the defaults (not owner, not full) so inviting stays disabled
                 if (houseId) {
-                    const myHouse = await getMyHouse();
-                    // null = stale houseId: keep the defaults (not owner, not full) so inviting stays disabled
-                    if (myHouse) {
-                        setHouseOwnerId(myHouse.ownerId);
-                        setIsFull((myHouse.currentRoommates ?? 0) >= (myHouse.numOfRooms ?? Infinity));
+                    try {
+                        const myHouse = await getMyHouse();
+                        // null = stale houseId: same safe defaults
+                        if (myHouse) {
+                            setHouseOwnerId(myHouse.ownerId);
+                            setIsFull((myHouse.currentRoommates ?? 0) >= (myHouse.numOfRooms ?? Infinity));
+                        }
+                    } catch (err) {
+                        console.error('Could not load house for invitations', err);
                     }
                 }
-            } catch {
-                // real failure (network, 5xx): keep empty tables instead of an unhandled rejection
+            } catch (err) {
+                // invitations failed (network, 5xx): inline error with "Try again", not misleading empty tables
+                console.error('Could not load invitations', err);
+                setLoadError(true);
             } finally {
                 setLoading(false);
             }
         };
-        fetchData();
-    }, []);
+        void fetchData(); // errors handled above
+    }, [houseId, reloadKey]); // houseId: owner / full checks; reloadKey: bumped by "Try again"
 
     const handleAccept = async (id: number) => {
         setActing(id);
+        setActionError(null); // clear a previous failure on a new attempt
         try {
             await acceptInvitation(id);
             await refreshAuth();
             setIncoming(prev => prev.map(i => i.id === id ? { ...i, status: 'ACCEPTED' } : i));
-            navigate('/house');
+            void navigate('/house');
+        } catch {
+            setActionError('somethingWentWrong');
         } finally {
             setActing(null);
         }
@@ -84,9 +100,12 @@ const InvitationsTab = () => {
 
     const handleReject = async (id: number) => {
         setActing(id);
+        setActionError(null); // clear a previous failure on a new attempt
         try {
             await rejectInvitation(id);
             setIncoming(prev => prev.map(i => i.id === id ? { ...i, status: 'REJECTED' } : i));
+        } catch {
+            setActionError('somethingWentWrong');
         } finally {
             setActing(null);
         }
@@ -94,9 +113,12 @@ const InvitationsTab = () => {
 
     const handleCancel = async (id: number) => {
         setActing(id);
+        setActionError(null); // clear a previous failure on a new attempt
         try {
             await cancelInvitation(id);
             setOutgoing(prev => prev.map(i => i.id === id ? { ...i, status: 'CANCELLED' } : i));
+        } catch {
+            setActionError('somethingWentWrong'); // generic: no assumption about the backend status
         } finally {
             setActing(null);
         }
@@ -124,6 +146,11 @@ const InvitationsTab = () => {
 
     if (loading) return <LoadingSpinner fullScreen={false} />;
 
+    // invitations failed to load: inline error inside the tab, not misleading empty tables (same as InquiriesTab)
+    if (loadError) {
+        return <InlineError message={t('couldNotLoadData')} onRetry={() => setReloadKey(k => k + 1)} />;
+    }
+
     const isOwner = roommateId === houseOwnerId;
 
     return (
@@ -141,6 +168,11 @@ const InvitationsTab = () => {
                 </Button>
             </div>
 
+            {/* accept / reject / cancel failed: the invitation keeps its status, the user can press again */}
+            {actionError && (
+                <p className="text-sm text-red-600" role="alert">{t(actionError)}</p>
+            )}
+
             {/* Tables */}
             <div className="flex flex-col md:flex-row gap-6">
                 {/* Incoming */}
@@ -149,7 +181,7 @@ const InvitationsTab = () => {
                         tableId="incoming-invitations-table"
                         title={t('incoming')}
                         color="indigo"
-                        columns={[t('from'), t('house'), t('area'), 'Status', '', '']}
+                        columns={[t('from'), t('house'), t('area'), t('status'), '', '']}
                         isEmpty={incoming.length === 0}
                         emptyMessage={t('noIncomingInvitations')}
                         maxHeight="500px"
@@ -211,7 +243,7 @@ const InvitationsTab = () => {
                         tableId="outgoing-invitations-table"
                         title={t('outgoing')}
                         color="indigo"
-                        columns={[t('to'), t('house'), t('area'), 'Status', '']}
+                        columns={[t('to'), t('house'), t('area'), t('status'), '']}
                         isEmpty={outgoing.length === 0}
                         emptyMessage={t('noOutgoingInvitations')}
                         maxHeight="500px"

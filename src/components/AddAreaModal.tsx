@@ -9,6 +9,7 @@ import { AreaInsertSchema } from '@/types';
 import type { Area, City, AreaInsert } from '@/types';
 import FormField from '@/components/FormField';
 import { useTranslation } from 'react-i18next';
+import InlineError from '@/components/InlineError';
 
 interface AddAreaModalProps {
     onAreaAdded: (area: Area) => void;
@@ -18,30 +19,43 @@ const AddAreaModal = ({ onAreaAdded }: AddAreaModalProps) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [cities, setCities] = useState<City[]>([]);
+    const [citiesError, setCitiesError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);                        // bumped by "Try again" to reload the cities
+    const [submitError, setSubmitError] = useState<string | null>(null); // i18n key: creating the area failed
 
     const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<AreaInsert>({
         resolver: zodResolver(AreaInsertSchema(t)) as never,
     });
 
     useEffect(() => {
-        if (open) {
-            getAllCities().then(setCities);
-        }
-    }, [open]);
+        if (!open) return;
+        const loadCities = async () => {
+            setCitiesError(false); // clear a previous failure (retry / reopen)
+            try {
+                setCities(await getAllCities());
+            } catch (err) {
+                console.error('Could not load cities', err);
+                setCitiesError(true);
+            }
+        };
+        void loadCities(); // errors handled above
+    }, [open, reloadKey]); // reloadKey: bumped by "Try again"
 
     const onSubmit = async (data: AreaInsert) => {
+        setSubmitError(null); // clear a previous failure on a new attempt
         try {
             const area = await adminAddArea(data);
             onAreaAdded(area);
             reset();
             setOpen(false);
-        } catch {
-            console.error('Could not create area');
+        } catch (err) {
+            console.error('Could not create area', err);
+            setSubmitError('somethingWentWrong'); // generic: no assumption about the backend status
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o) { setSubmitError(null); setCitiesError(false); } }}> {/* reopens clean */}
             <DialogDescription className="sr-only">{t('addArea')}</DialogDescription>
             <DialogTrigger asChild>
                 <button
@@ -58,6 +72,10 @@ const AddAreaModal = ({ onAreaAdded }: AddAreaModalProps) => {
                 </DialogHeader>
 
                 <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 mt-2">
+                    {/* cities failed: the city dropdown would be empty, so say why and offer a retry */}
+                    {citiesError && (
+                        <InlineError message={t('couldNotLoadData')} onRetry={() => setReloadKey(k => k + 1)} />
+                    )}
 
                     <FormField label={t('areaName')} htmlFor="area-name-input" error={errors.name?.message}>
                         <input
@@ -88,6 +106,10 @@ const AddAreaModal = ({ onAreaAdded }: AddAreaModalProps) => {
                         />
                     </FormField>
 
+                    {/* create failed: the form keeps its values for a retry */}
+                    {submitError && (
+                        <p className="text-sm text-red-600" role="alert">{t(submitError)}</p>
+                    )}
                     <button
                         id="area-submit-btn"
                         type="submit"

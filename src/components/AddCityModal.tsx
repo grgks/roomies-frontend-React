@@ -16,24 +16,27 @@ interface AddCityModalProps {
 const AddCityModal = ({ onCityAdded }: AddCityModalProps) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null); // i18n key: creating the city failed
 
     const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<CityInsert>({
         resolver: zodResolver(CityInsertSchema(t)) as never,
     });
 
     const onSubmit = async (data: CityInsert) => {
+        setSubmitError(null); // clear a previous failure on a new attempt
         try {
             const city = await adminAddCity(data);
             onCityAdded(city);
             reset();
             setOpen(false);
-        } catch {
-            console.error('Could not create city');
+        } catch (err) {
+            console.error('Could not create city', err);
+            setSubmitError('somethingWentWrong'); // generic: no assumption about the backend status
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o) setSubmitError(null); }}> {/* reopens clean */}
             <DialogDescription className="sr-only">{t('addCity')}</DialogDescription>
             <DialogTrigger asChild>
                 <button
@@ -59,6 +62,10 @@ const AddCityModal = ({ onCityAdded }: AddCityModalProps) => {
                         />
                     </FormField>
 
+                    {/* create failed: the form keeps its value for a retry (same as AddAreaModal) */}
+                    {submitError && (
+                        <p className="text-sm text-red-600" role="alert">{t(submitError)}</p>
+                    )}
                     <button
                         id="city-submit-btn"
                         type="submit"
