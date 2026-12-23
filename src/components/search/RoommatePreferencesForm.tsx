@@ -12,6 +12,8 @@ import {
 import { RoommatePreferencesUpsertSchema } from '@/types/searchSchemas';
 import type { RoommatePreferencesUpsert } from '@/types/searchSchemas';
 import { getMyRoommatePreferences, upsertMyRoommatePreferences } from '@/api/searchApi';
+import InlineError from '@/components/InlineError';
+import axios from 'axios';
 
 interface RoommatePreferencesFormProps {
     onSuccess?: () => void;
@@ -21,6 +23,8 @@ const RoommatePreferencesForm = ({ onSuccess }: RoommatePreferencesFormProps) =>
     const { t } = useTranslation();
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0); // bumped by "Try again" to re-run the load
 
     const {
         register,
@@ -32,9 +36,12 @@ const RoommatePreferencesForm = ({ onSuccess }: RoommatePreferencesFormProps) =>
     });
 
     useEffect(() => {
-        getMyRoommatePreferences()
-            .then((data) => {
-                if (!data) return; // 204 = not filled yet
+        const load = async () => {
+            setLoading(true);    // loading text again on "Try again"
+            setLoadError(false); // clear a previous failure
+            try {
+                const data = await getMyRoommatePreferences();
+                if (!data) return; // 204 = not filled yet: empty form is correct
                 reset({
                     smoking: data.smoking ?? undefined,
                     pets: data.pets ?? undefined,
@@ -45,12 +52,18 @@ const RoommatePreferencesForm = ({ onSuccess }: RoommatePreferencesFormProps) =>
                     minAge: data.minAge ?? undefined,
                     maxAge: data.maxAge ?? undefined,
                 });
-            })
-            .catch(() => {
-                // 404 = no preferences yet
-            })
-            .finally(() => setLoading(false));
-    }, [reset]);
+            } catch (err) {
+                // legacy 404 = no preferences yet: empty form is correct, same as 204
+                if (axios.isAxiosError(err) && err.response?.status === 404) return;
+                // any other failure: we don't know the saved preferences, so the form must not be shown
+                console.error('Could not load roommate preferences', err);
+                setLoadError(true);
+            } finally {
+                setLoading(false);
+            }
+        };
+        void load(); // errors handled above
+    }, [reset, reloadKey]); // reloadKey: bumped by "Try again"
 
     const onSubmit = async (data: RoommatePreferencesUpsert) => {
         setError(null);
@@ -58,12 +71,21 @@ const RoommatePreferencesForm = ({ onSuccess }: RoommatePreferencesFormProps) =>
             await upsertMyRoommatePreferences(data);
             onSuccess?.();
         } catch {
-            setError(t('couldNotSavePreferences'));
+            setError('couldNotSavePreferences'); // i18n key, translated at render
         }
     };
 
     if (loading) {
         return <p className="text-xs text-slate-400 pl-7">{t('loading')}</p>;
+    }
+
+    // load failed: never show the form with empty values, saving it would overwrite the user's saved preferences
+    if (loadError) {
+        return (
+            <div className="pl-7">
+                <InlineError message={t('couldNotLoadData')} onRetry={() => setReloadKey(k => k + 1)} />
+            </div>
+        );
     }
 
     return (
@@ -177,7 +199,7 @@ const RoommatePreferencesForm = ({ onSuccess }: RoommatePreferencesFormProps) =>
                 />
             </label>
 
-            {error && <p className="text-xs text-red-500">{error}</p>}
+            {error && <p className="text-xs text-red-500" role="alert">{t(error)}</p>}
 
             <button
                 type="submit"

@@ -3,6 +3,8 @@ import { getHousePhotos, uploadHousePhoto, deleteHousePhoto } from '@/api/houseP
 import type { HousePhoto } from '@/types';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from 'react-i18next';
+import InlineError from '@/components/InlineError';
+import axios from 'axios';
 
 interface Props {
     houseId: number;
@@ -17,20 +19,26 @@ const HousePhotoManager = ({ houseId }: Props) => {
     const [deletingId, setDeletingId] = useState<number | null>(null);
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0); // bumped by "Try again" to re-run the load
 
     useEffect(() => {
         const fetchPhotos = async () => {
+            setLoading(true);    // loading text again on "Try again"
+            setLoadError(false); // clear a previous failure
             try {
                 const data = await getHousePhotos(houseId);
                 setPhotos(data);
-            } catch {
-                // φωτογραφίες δεν φόρτωσαν
+            } catch (err) {
+                // only the photo list shows an inline error; upload stays available
+                console.error('Could not load house photos', err);
+                setLoadError(true);
             } finally {
                 setLoading(false);
             }
         };
-        fetchPhotos();
-    }, [houseId]);
+        void fetchPhotos(); // errors handled above
+    }, [houseId, reloadKey]); // reloadKey: bumped by "Try again"
 
     const handleKeyDown = useCallback((e: KeyboardEvent) => {
         if (lightboxIndex === null) return;
@@ -63,12 +71,10 @@ const HousePhotoManager = ({ houseId }: Props) => {
         try {
             const newPhoto = await uploadHousePhoto(houseId, file);
             setPhotos(prev => [...prev, newPhoto]);
-        } catch (error: unknown) {
-            if ((error as { response?: { status: number } })?.response?.status === 400) {
-                setErrorMsg(t('maxPhotosReached'));
-            } else {
-                setErrorMsg(t('uploadFailed'));
-            }
+        } catch (error) {
+            // same status check as the rest of the app; i18n keys, translated at render
+            const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+            setErrorMsg(status === 400 ? 'maxPhotosReached' : 'uploadFailed');
         } finally {
             setUploading(false);
             // reset input that can upload same file
@@ -82,14 +88,15 @@ const HousePhotoManager = ({ houseId }: Props) => {
             await deleteHousePhoto(houseId, photoId);
             setPhotos(prev => prev.filter(p => p.id !== photoId));
         } catch {
-            // delete failed
+            // the photo stays in the list; same auto-hiding message as a failed upload
+            setErrorMsg('couldNotDeletePhoto');
         } finally {
             setDeletingId(null);
         }
     };
 
     if (loading) {
-        return <p className="text-sm text-slate-400">{t('loading')}...</p>;
+        return <p className="text-sm text-slate-400">{t('loading')}</p>;
     }
 
     return (
@@ -123,7 +130,10 @@ const HousePhotoManager = ({ houseId }: Props) => {
                 </div>
             </div>
 
-            {photos.length === 0 ? (
+            {loadError ? (
+                // load failed: not "no photos" (there may be some); upload above still works
+                <InlineError message={t('couldNotLoadData')} onRetry={() => setReloadKey(k => k + 1)} />
+            ) : photos.length === 0 ? (
                 <p className="text-sm text-slate-400">{t('noPhotos')}</p>
             ) : (
                 <div className="flex gap-3 flex-wrap">
@@ -151,7 +161,7 @@ const HousePhotoManager = ({ houseId }: Props) => {
             )}
 
             {errorMsg && (
-                <p className="text-sm text-red-500 mt-3">{errorMsg}</p>
+                <p className="text-sm text-red-500 mt-3" role="alert">{t(errorMsg)}</p>
             )}
 
             {lightboxIndex !== null && (

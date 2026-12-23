@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { getHousePhotos } from '@/api/housePhotoApi';
 import type { HousePhoto } from '@/types';
 import { useTranslation } from 'react-i18next';
+import InlineError from '@/components/InlineError';
 
 interface Props {
     houseId: number;
@@ -11,23 +12,29 @@ const HousePhotoGallery = ({ houseId }: Props) => {
     const { t } = useTranslation();
     const [photos, setPhotos] = useState<HousePhoto[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0); // bumped by "Try again" to re-run the load
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null); // null = closed
 
     useEffect(() => {
         const fetchPhotos = async () => {
+            setLoading(true);    // loading text again on "Try again"
+            setLoadError(false); // clear a previous failure
             try {
                 const data = await getHousePhotos(houseId);
                 setPhotos(data);
-            } catch {
-                // if fails we show empty - do not break the page
+            } catch (err) {
+                // do not break the page: only the gallery shows an inline error with "Try again"
+                console.error('Could not load house photos', err);
+                setLoadError(true);
             } finally {
                 setLoading(false);
             }
         };
-        fetchPhotos();
-    }, [houseId]);
+        void fetchPhotos(); // errors handled above
+    }, [houseId, reloadKey]); // reloadKey: bumped by "Try again"
 
-    // Keyboard navigation στο lightbox (arrows + Escape)
+    // Keyboard navigation in the lightbox (arrows + Escape)
     const handleKeyDown = useCallback((e: KeyboardEvent) => {
         if (lightboxIndex === null) return;
         if (e.key === 'ArrowRight') {
@@ -51,7 +58,17 @@ const HousePhotoGallery = ({ houseId }: Props) => {
     }, [lightboxIndex, handleKeyDown]);
 
     if (loading) {
-        return <p className="text-sm text-slate-400 py-3 px-5">{t('loading')}...</p>;
+        return <p className="text-sm text-slate-400 py-3 px-5">{t('loading')}</p>;
+    }
+
+    // load failed: a small inline error in the gallery's place, the rest of the page is untouched.
+    // Not "no photos": the house may well have photos
+    if (loadError) {
+        return (
+            <div className="py-3 px-5">
+                <InlineError message={t('couldNotLoadData')} onRetry={() => setReloadKey(k => k + 1)} />
+            </div>
+        );
     }
 
     if (photos.length === 0) {
