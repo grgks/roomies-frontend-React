@@ -24,7 +24,7 @@ export default defineConfig([
       },
     },
     rules: {
-      '@typescript-eslint/no-floating-promises': 'warn', // Promise no one catch (without await / .catch)
+      '@typescript-eslint/no-floating-promises': 'error', // every Promise must be awaited, caught or explicitly void-ed
     },
   },
 ])
