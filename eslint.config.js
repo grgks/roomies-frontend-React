@@ -27,4 +27,11 @@ export default defineConfig([
       '@typescript-eslint/no-floating-promises': 'error', // every Promise must be awaited, caught or explicitly void-ed
     },
   },
+  {
+    // shadcn/ui files export their variants next to the component by design; the rule only affects hot reload in dev
+    files: ['src/components/ui/**/*.{ts,tsx}'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
 ])
