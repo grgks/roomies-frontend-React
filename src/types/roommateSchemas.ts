@@ -1,6 +1,10 @@
 import z from "zod";
 import {Gender} from "@/types/enums.ts";
 
+
+// Shared name rule: keep in sync with the backend DTOs (@Size) and the Keycloak User profile validators
+export const nameField = (message: string) => z.string().trim().min(2, message).max(50, message);
+
 //Roommate
 export const Roommate =  z.object({
     id: z.number().int(),
@@ -20,8 +24,8 @@ export type Roommate = z.infer<typeof Roommate>;
 
 //RoommateInsert
 export const RoommateInsertSchema = (t: (key: string) => string) => z.object({
-    firstname: z.string().min(3, t("firstnameMustBeBetween3And15")).max(15, t("firstnameMustBeBetween3And15")),
-    lastname: z.string().min(3, t("lastnameMustBeBetween3And15")).max(15, t("lastnameMustBeBetween3And15")),
+    firstname: nameField(t("firstnameLength")),
+    lastname: nameField(t("lastnameLength")),
     gender: z.enum(Object.values(Gender) as [string, ...string[]], { error: t('selectGender') }),
 });
 
@@ -33,8 +37,8 @@ export type RoommateInsert = z.infer<ReturnType<typeof RoommateInsertSchema>>;
 export const RoommateUpdateSchema = (t: (key: string) => string) => z.object({
     id: z.number().int().optional(),
     keycloakId: z.string().optional(),
-    firstname: z.string().min(3, t("firstnameMustBeBetween3And15")).max(15, t("firstnameMustBeBetween3And15")),
-    lastname: z.string().min(3, t("lastnameMustBeBetween3And15")).max(15, t("lastnameMustBeBetween3And15")),
+    firstname: nameField(t("firstnameLength")),
+    lastname: nameField(t("lastnameLength")),
     gender: z.enum(Object.values(Gender) as [string, ...string[]], { error: t('selectGender') }),
     activeAtSearch: z.boolean().optional(),
 });

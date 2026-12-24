@@ -1,4 +1,5 @@
 import {Gender} from "@/types/enums.ts";
+import {nameField} from "@/types/roommateSchemas.ts";
 import {z} from "zod";
 
 export const AdminRoommate = z.object({
@@ -14,8 +15,8 @@ export const AdminRoommate = z.object({
 export type AdminRoommate = z.infer<typeof AdminRoommate>;
 
 export const RoommateAdminUpdateSchema = (t: (key: string) => string) => z.object({
-    firstname: z.string().min(1, t("firstnameIsRequired")),
-    lastname: z.string().min(1, t("lastnameIsRequired")),
+    firstname: nameField(t("firstnameLength")),
+    lastname: nameField(t("lastnameLength")),
     gender: z.enum(Object.values(Gender) as [string, ...string[]]),
 });
 export type RoommateAdminUpdate = z.infer<ReturnType<typeof RoommateAdminUpdateSchema>>;
