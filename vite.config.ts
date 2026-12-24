@@ -2,12 +2,12 @@ import path from "path"
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { VitePWA } from 'vite-plugin-pwa'
+import {type ManifestOptions, VitePWA} from 'vite-plugin-pwa'
 import { readFileSync } from 'node:fs'
 
 // Single source of truth for the app version. Bumped with `npm version <x> --no-git-tag-version`
 const { version } = JSON.parse(
-    readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8')
+    readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf-8')
 ) as { version: string }
 
 // https://vite.dev/config/
@@ -41,7 +41,7 @@ export default defineConfig({
                     { src: '/roomies-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
                     { src: '/roomies-badge-96.png', sizes: '96x96', type: 'image/png', purpose: 'monochrome' },
                 ],
-            } as any,
+            } as Partial<ManifestOptions> & { gcm_sender_id: string }, // gcm_sender_id is missing from the plugin types
             injectManifest: {
                 // webp: the logo is shown by OfflineOverlay, so it must be available without network
                 globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2}'],
@@ -56,7 +56,7 @@ export default defineConfig({
     ],
     resolve: {
         alias: {
-            "@": path.resolve(__dirname, "./src"),
+            "@": path.resolve(import.meta.dirname, "./src"),
         },
     },
     define: {
