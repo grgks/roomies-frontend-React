@@ -16,6 +16,7 @@ import {
     adminDeleteExpense,
     adminGetRoommatesByHouse,
     adminRemoveRoommateFromHouse, adminGetAllInvitations, adminDeleteInvitation, adminDeleteHouse,
+    fetchAllPages,
 } from '@/api/generalAdminApi';
 import type {
     House, HouseFilters, Task, Expense,
@@ -31,6 +32,7 @@ import ChangeOwnerModal from "@/components/ChangeOwnerModal.tsx";
 import EditAdminRoommateModal from "@/components/EditAdminRoommateModal.tsx";
 import usePageTitle from "@/hooks/usePageTitle.ts";
 import InlineError from "@/components/InlineError.tsx";
+import { formatMonthLabel, groupByMonth } from "@/utils/dateGrouping.ts";
 
 type HouseTab = 'roommates' | 'tasks' | 'expenses' | 'ratings' | 'invitations';
 
@@ -72,6 +74,7 @@ const AdminDashboardPage = () => {
     const [removeTarget, setRemoveTarget] = useState<AdminRoommate | null>(null);
     const [removeConflictMessage, setRemoveConflictMessage] = useState<string | null>(null);
     const [removeSubmitting, setRemoveSubmitting] = useState(false);
+    const [removeFailed, setRemoveFailed] = useState(false);
 
     usePageTitle(t('adminDashboard'))
 
@@ -121,16 +124,16 @@ const AdminDashboardPage = () => {
                     const data = await adminGetRoommatesByHouse(expandedHouseId);
                     setRoommatesInHouse(data);
                 } else if (activeTab === 'tasks') {
-                    const res = await adminGetAllTasks({ houseId: expandedHouseId, page: 0, pageSize: 50 });
-                    setTasksInHouse(res.data);
+                    setTasksInHouse(await fetchAllPages(page =>
+                        adminGetAllTasks({ houseId: expandedHouseId, page, pageSize: 50 })));
                 } else if (activeTab === 'expenses') {
-                    const res = await adminGetAllExpenses({ houseId: expandedHouseId, page: 0, pageSize: 50 });
-                    setExpensesInHouse(res.data);
+                    setExpensesInHouse(await fetchAllPages(page =>
+                        adminGetAllExpenses({ houseId: expandedHouseId, page, pageSize: 50 })));
                 } else if (activeTab === 'ratings') {
                     // NOTE: RatingFilters has no houseId yet - server-side filtering by house isn't supported.
                 } else if (activeTab === 'invitations') {
-                    const res = await adminGetAllInvitations({ houseId: expandedHouseId, page: 0, pageSize: 50 });
-                    setInvitationsInHouse(res.data);
+                    setInvitationsInHouse(await fetchAllPages(page =>
+                        adminGetAllInvitations({ houseId: expandedHouseId, page, pageSize: 50 })));
                 }
             } catch (err) {
                 console.error('Could not load admin tab data', err);
@@ -152,6 +155,7 @@ const AdminDashboardPage = () => {
             setTasksInHouse([]);
             setExpensesInHouse([]);
             setInvitationsInHouse([]);
+            setRemoveFailed(false);
         }
     };
 
@@ -159,6 +163,7 @@ const AdminDashboardPage = () => {
     const handleRemoveClick = async (roommate: AdminRoommate) => {
         if (expandedHouseId === null) return;
         setRemoveConflictMessage(null);
+        setRemoveFailed(false); // clear a previous failure on a new attempt
         setRemoveTarget(roommate);
         try {
             await adminRemoveRoommateFromHouse(expandedHouseId, roommate.id, false);
@@ -172,6 +177,7 @@ const AdminDashboardPage = () => {
             } else {
                 setRemoveTarget(null);
                 console.error('Could not remove roommate', err);
+                setRemoveFailed(true);
             }
         }
     };
@@ -180,12 +186,14 @@ const AdminDashboardPage = () => {
     const handleForceWriteOffConfirm = async () => {
         if (expandedHouseId === null || removeTarget === null) return;
         setRemoveSubmitting(true);
+        setRemoveFailed(false);
         try {
             await adminRemoveRoommateFromHouse(expandedHouseId, removeTarget.id, true);
             setRoommatesInHouse(prev => prev.filter(r => r.id !== removeTarget.id));
         } catch (err) {
             // same handling as the non-409 branch of handleRemoveClick: no unhandled rejection, roommate stays in the list
             console.error('Could not force-remove roommate', err);
+            setRemoveFailed(true);
         } finally {
             setRemoveSubmitting(false);
             setRemoveTarget(null);
@@ -194,6 +202,8 @@ const AdminDashboardPage = () => {
     };
 
     if (initialLoading) return <LoadingSpinner />;
+
+    const groupedExpenses = groupByMonth(expensesInHouse, e => e.createdAt, e => e.amount);
 
     return (
         <Layout>
@@ -238,8 +248,7 @@ const AdminDashboardPage = () => {
                                 cityId: e.target.value === 'all' ? undefined : Number(e.target.value),
                                 page: 0,
                             }))}
-                            className="border rounded-lg px-3 py-2 text-sm"
-                        >
+                            className="border rounded-lg pl-3 pr-8 py-2 text-sm">
                             <option value="all">{t('allCities')}</option>
                             {cities.map(city => (
                                 <option key={city.id} value={city.id}>{city.name}</option>
@@ -252,8 +261,7 @@ const AdminDashboardPage = () => {
                                 areaId: e.target.value === 'all' ? undefined : Number(e.target.value),
                                 page: 0,
                             }))}
-                            className="border rounded-lg px-3 py-2 text-sm"
-                        >
+                            className="border rounded-lg pl-3 pr-8 py-2 text-sm">
                             <option value="all">{t('allAreas')}</option>
                             {areas.map(area => (
                                 <option key={area.id} value={area.id}>{area.name}</option>
@@ -277,7 +285,7 @@ const AdminDashboardPage = () => {
                             tableId="admin-houses-table"
                             title={`${t('houses')} (${totalElements})`}
                             color="indigo"
-                            columns={[t('address'), t('owner'), t('roommates'), t('rating'), '', '', '']}
+                            columns={[t('address'), t('owner'), t('roommates'), t('rating'), '', '', '', '']}
                             isEmpty={houses.length === 0}
                             emptyMessage={t('noHousesFound')}
                         >
@@ -338,7 +346,7 @@ const AdminDashboardPage = () => {
 
                                     {expandedHouseId === house.id && (
                                         <tr>
-                                            <td colSpan={7} className="bg-slate-50 px-5 py-4">
+                                            <td colSpan={8} className="bg-slate-50 px-5 py-4">
                                                 {/* Pill tabs */}
                                                 <div className="flex gap-2 flex-wrap mb-4">
                                                     {TABS.map(tab => (
@@ -367,6 +375,11 @@ const AdminDashboardPage = () => {
                                                     />
                                                 ) : (
                                                     <div className="flex flex-col gap-2 max-h-80 overflow-y-auto pr-1">
+
+                                                        {/* the remove failed (not a 409): the roommate stays in the list */}
+                                                        {activeTab === 'roommates' && removeFailed && (
+                                                            <p className="text-sm text-red-600" role="alert">{t('couldNotRemoveRoommate')}</p>
+                                                        )}
 
                                                         {/* Roommates tab */}
                                                         {activeTab === 'roommates' && (
@@ -420,33 +433,40 @@ const AdminDashboardPage = () => {
                                                             ))
                                                         )}
 
-                                                        {/* Expenses tab */}
+                                                        {/* Expenses tab - grouped by month, newest first (same as ExpensesPage) */}
                                                         {activeTab === 'expenses' && (
-                                                            expensesInHouse.length === 0 ? (
+                                                            groupedExpenses.length === 0 ? (
                                                                 <p className="text-sm text-slate-400">{t('noExpensesFound')}</p>
-                                                            ) : expensesInHouse.map(expense => (
-                                                                <div key={expense.id} className="flex items-center justify-between bg-white rounded-lg px-4 py-2 text-sm">
-                                                                    <span>{expense.description} - €{expense.amount}</span>
-                                                                    <div className="flex items-center gap-3">
-                                                                        <ExpenseInfoModal
-                                                                            expense={expense}
-                                                                            paidByName={
-                                                                                roommatesInHouse.find(r => r.id === expense.paidById)
-                                                                                    ? `${roommatesInHouse.find(r => r.id === expense.paidById)!.firstname} ${roommatesInHouse.find(r => r.id === expense.paidById)!.lastname}`
-                                                                                    : `#${expense.paidById}`
-                                                                            }
-                                                                            roommates={roommatesInHouse}
-                                                                        />
-                                                                        <ConfirmDeleteModal
-                                                                            title={t('deleteExpense')}
-                                                                            message={t('deleteExpenseConfirmMessage')}
-                                                                            onConfirm={async () => {
-                                                                                await adminDeleteExpense(expense.id);
-                                                                                setExpensesInHouse(prev => prev.filter(x => x.id !== expense.id));
-                                                                            }}
-                                                                        />
-                                                                    </div>
-                                                                </div>
+                                                            ) : groupedExpenses.map(group => (
+                                                                <Fragment key={group.monthKey}>
+                                                                    <p className="bg-slate-200/60 rounded-lg px-4 py-2 font-bold text-slate-700 text-sm">
+                                                                        {formatMonthLabel(group.year, group.month, t('locale'))} : €{group.total.toFixed(2)}
+                                                                    </p>
+                                                                    {group.items.map(expense => (
+                                                                        <div key={expense.id} className="flex items-center justify-between bg-white rounded-lg px-4 py-2 text-sm">
+                                                                            <span>{expense.description} - €{expense.amount.toFixed(2)}</span>
+                                                                            <div className="flex items-center gap-3">
+                                                                                <ExpenseInfoModal
+                                                                                    expense={expense}
+                                                                                    paidByName={
+                                                                                        roommatesInHouse.find(r => r.id === expense.paidById)
+                                                                                            ? `${roommatesInHouse.find(r => r.id === expense.paidById)!.firstname} ${roommatesInHouse.find(r => r.id === expense.paidById)!.lastname}`
+                                                                                            : `#${expense.paidById}`
+                                                                                    }
+                                                                                    roommates={roommatesInHouse}
+                                                                                />
+                                                                                <ConfirmDeleteModal
+                                                                                    title={t('deleteExpense')}
+                                                                                    message={t('deleteExpenseConfirmMessage')}
+                                                                                    onConfirm={async () => {
+                                                                                        await adminDeleteExpense(expense.id);
+                                                                                        setExpensesInHouse(prev => prev.filter(x => x.id !== expense.id));
+                                                                                    }}
+                                                                                />
+                                                                            </div>
+                                                                        </div>
+                                                                    ))}
+                                                                </Fragment>
                                                             ))
                                                         )}
 
