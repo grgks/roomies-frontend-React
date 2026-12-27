@@ -40,12 +40,9 @@ const MessageListPage = () => {
                     getMyUnreadMessage(),
                 ]);
                 setHouseMessages(msgs);
-                // Check for unread house messages
-                const lastSeenId = localStorage.getItem(`lastSeenHouseMsg_${houseId}`);
-                const latestMsg = msgs[msgs.length - 1];
-                if (latestMsg && (!lastSeenId || latestMsg.id > Number(lastSeenId))) {
-                    setHasUnreadHouse(true);
-                }
+                // Check for unread house messages: my own messages never count as unread
+                const lastSeenId = Number(localStorage.getItem(`lastSeenHouseMsg_${houseId}`) ?? 0);
+                setHasUnreadHouse(msgs.some(m => m.senderId !== roommateId && m.id > lastSeenId));
                 setRoommates(rms.filter(r => r.id !== roommateId));
                 const unreadIds = new Set(unread.map(m => m.senderId));
                 setUnreadByRoommate(unreadIds);
