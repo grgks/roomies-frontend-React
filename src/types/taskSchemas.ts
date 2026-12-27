@@ -20,7 +20,7 @@ export type Task = z.infer<typeof Task>;
 //TaskInsert
 export const TaskInsertSchema = (t: (key: string) => string) => z.object({
     taskName: z.string().min(1, t('taskNameIsRequired')),
-    dueDate: z.iso.datetime(),
+    dueDate: z.iso.datetime({ local: true }), // Greek local time as typed, no timezone suffix
     houseId: z.number().int(),
     taskCategory: z.enum(Object.values(TaskCategory) as [string, ...string[]]),
 }) ;

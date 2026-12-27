@@ -17,7 +17,6 @@ import FormField from '@/components/FormField';
 import { useTranslation } from 'react-i18next';
 import {z} from "zod";
 
-// dueDate comes from a datetime-local input (raw string) and is converted to ISO before validating against TaskInsert
 type AddTaskForm = { taskName: string; taskCategory: string; dueDate: string };
 
 interface AddTaskModalProps {
@@ -28,12 +27,13 @@ interface AddTaskModalProps {
 const AddTaskModal = ({ houseId, onTaskAdded }: AddTaskModalProps) => {
     const { t } = useTranslation();
 
-    // dueDate comes from a datetime-local input (raw string) and is converted to ISO before validating against TaskInsert
+    // dueDate comes from a datetime-local input as a raw string, so the form only checks that it is filled in
     const AddTaskFormSchema = TaskInsertSchema(t).omit({ houseId: true, dueDate: true }).extend({
         dueDate: z.string().min(1, t('dueDateIsRequired')),
     });
 
     const [open, setOpen] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null); // i18n key: creating the task failed
 
     const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<AddTaskForm>({
         resolver: zodResolver(AddTaskFormSchema) as never,
@@ -45,24 +45,25 @@ const AddTaskModal = ({ houseId, onTaskAdded }: AddTaskModalProps) => {
     });
 
     const onSubmit = async (data: AddTaskForm) => {
+        setSubmitError(null); // clear a previous failure on a new attempt
         try {
             const task = await createTask({
                 taskName: data.taskName,
                 taskCategory: data.taskCategory,
-                dueDate: new Date(data.dueDate).toISOString(),
+                dueDate: data.dueDate, // sent as typed: toISOString() would shift it to UTC
                 houseId,
             });
             onTaskAdded(task);
             reset();
             setOpen(false);
-        } catch {
-            //console.error('Could not create task');
+        } catch (err) {
+            console.error('Could not create task', err);
+            setSubmitError('somethingWentWrong'); // generic: no assumption about the backend status
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogDescription className="sr-only">{t('addANewTask')}</DialogDescription>
+        <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o) setSubmitError(null); }}> {/* reopens clean */}
             <DialogTrigger asChild>
                 <button
                     id="add-task-btn"
@@ -72,6 +73,7 @@ const AddTaskModal = ({ houseId, onTaskAdded }: AddTaskModalProps) => {
                 </button>
             </DialogTrigger>
             <DialogContent id="add-task-modal">
+                <DialogDescription className="sr-only">{t('addANewTask')}</DialogDescription>
                 <DialogHeader>
                     <DialogTitle>{t('addTask')}</DialogTitle>
                 </DialogHeader>
@@ -107,6 +109,11 @@ const AddTaskModal = ({ houseId, onTaskAdded }: AddTaskModalProps) => {
                             className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-400"
                         />
                     </FormField>
+
+                    {/* failed: the modal stays open with everything the user typed, so they can retry */}
+                    {submitError && (
+                        <p className="text-sm text-red-600" role="alert">{t(submitError)}</p>
+                    )}
 
                     <button
                         id="task-submit-btn"
