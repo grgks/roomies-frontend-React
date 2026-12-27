@@ -28,13 +28,13 @@ const TaskInfoModal = ({ task , roommates}: TaskInfoModalProps) => {
 
     return (
         <Dialog>
-            <DialogDescription className="sr-only">{t('taskDetails')}</DialogDescription>
             <DialogTrigger asChild>
                  <span className="text-slate-400 hover:text-indigo-500 transition cursor-pointer">
         <Info size={16} strokeWidth={2.75} />
                 </span>
             </DialogTrigger>
             <DialogContent>
+                <DialogDescription className="sr-only">{t('taskDetails')}</DialogDescription>
                 <DialogHeader>
                     <DialogTitle>{t('taskDetails')}</DialogTitle>
                 </DialogHeader>

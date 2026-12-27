@@ -179,13 +179,13 @@ const SettingsModal = () => {
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogDescription className="sr-only">{t('userSettings')}</DialogDescription>
             <DialogTrigger asChild>
                 <button className="text-white/70 hover:text-white transition" title={t('settings')} aria-label={t('settings')}>
                     <Settings size={18} />
                 </button>
             </DialogTrigger>
             <DialogContent>
+                <DialogDescription className="sr-only">{t('userSettings')}</DialogDescription>
                 <DialogHeader>
                     <DialogTitle>{t('settings')}</DialogTitle>
                 </DialogHeader>

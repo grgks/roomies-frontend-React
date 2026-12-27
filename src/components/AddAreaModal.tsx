@@ -56,7 +56,6 @@ const AddAreaModal = ({ onAreaAdded }: AddAreaModalProps) => {
 
     return (
         <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o) { setSubmitError(null); setCitiesError(false); } }}> {/* reopens clean */}
-            <DialogDescription className="sr-only">{t('addArea')}</DialogDescription>
             <DialogTrigger asChild>
                 <button
                     id="add-area-btn"
@@ -67,6 +66,7 @@ const AddAreaModal = ({ onAreaAdded }: AddAreaModalProps) => {
                 </button>
             </DialogTrigger>
             <DialogContent id="add-area-modal">
+                <DialogDescription className="sr-only">{t('addArea')}</DialogDescription>
                 <DialogHeader>
                     <DialogTitle>{t('addArea')}</DialogTitle>
                 </DialogHeader>
