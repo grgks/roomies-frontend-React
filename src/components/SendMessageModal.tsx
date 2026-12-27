@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { MessageSquarePlus } from 'lucide-react';
 import { sendMessage } from '@/api/messageApi';
 import { type Message, type Roommate } from '@/types';
@@ -21,6 +21,7 @@ interface SendMessageModalProps {
 
 const SendMessageModal = ({ houseId, roommates, defaultReceiverId, onMessageSent }: SendMessageModalProps) => {
     const [open, setOpen] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null); // i18n key: sending the message failed
     const { t } = useTranslation();
 
     const SendMessageSchema = MessageInsertSchema(t).omit({ houseId: true });
@@ -31,6 +32,7 @@ const SendMessageModal = ({ houseId, roommates, defaultReceiverId, onMessageSent
     });
 
     const onSubmit = async (data: SendMessageForm) => {
+        setSubmitError(null); // clear a previous failure on a new attempt
         try {
             const message = await sendMessage({
                 content: data.content,
@@ -40,13 +42,14 @@ const SendMessageModal = ({ houseId, roommates, defaultReceiverId, onMessageSent
             onMessageSent(message);
             reset();
             setOpen(false);
-        } catch {
-            //console.error('Could not send message');
+        } catch (err) {
+            console.error('Could not send message', err);
+            setSubmitError('couldNotSendMessage');
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o) setSubmitError(null); }}> {/* reopens clean */}
             <DialogTrigger asChild>
                 <button className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition">
                     <MessageSquarePlus size={18} />
@@ -54,6 +57,9 @@ const SendMessageModal = ({ houseId, roommates, defaultReceiverId, onMessageSent
                 </button>
             </DialogTrigger>
             <DialogContent>
+                <DialogDescription className="sr-only">
+                    {roommates ? t('sendPrivateMessage') : t('sendHouseMessage')}
+                </DialogDescription>
                 <DialogHeader>
                     <DialogTitle>
                         {roommates ? t('sendPrivateMessage') : t('sendHouseMessage')}
@@ -89,6 +95,11 @@ const SendMessageModal = ({ houseId, roommates, defaultReceiverId, onMessageSent
                             className="w-full border rounded-lg px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-400 resize-none"
                         />
                     </FormField>
+
+                    {/* failed: the modal stays open with everything the user typed, so they can retry */}
+                    {submitError && (
+                        <p className="text-sm text-red-600" role="alert">{t(submitError)}</p>
+                    )}
 
                     <button
                         type="submit"

@@ -23,6 +23,13 @@ export const getMyReceivedMessage =
         return res.data;
     }
 
+    //GET /api/messages/conversation/{roommateId} - my private conversation with one roommate, oldest first
+export const getMyConversation =
+    async(roommateId: number): Promise<Message[]> => {
+        const res = await axiosInstance.get(`/api/messages/conversation/${roommateId}`);
+        return res.data;
+    }
+
 //GET /api/messages/house/{houseId} - get messages by houseId
 export const getMessagesByHouseId =
     async(houseId: number): Promise<Message[]> => {

@@ -17,6 +17,7 @@ interface EditHouseModalProps {
 const EditHouseModal = ({ house, onHouseUpdated }: EditHouseModalProps) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null); // i18n key: updating the house failed
 
     const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<HouseUpdate>({
         resolver: zodResolver(HouseUpdateSchema(t)) as never,
@@ -29,24 +30,26 @@ const EditHouseModal = ({ house, onHouseUpdated }: EditHouseModalProps) => {
     });
 
     const onSubmit = async (data: HouseUpdate) => {
+        setSubmitError(null); // clear a previous failure on a new attempt
         try {
             const updated = await adminUpdateHouse(house.id, data);
             onHouseUpdated(updated);
             setOpen(false);
-        } catch {
-            console.error('Could not update house');
+        } catch (err) {
+            console.error('Could not update house', err);
+            setSubmitError('somethingWentWrong'); // generic: no assumption about the backend status
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogDescription className="sr-only">{t('editHouseDetails')}</DialogDescription>
+        <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o) setSubmitError(null); }}> {/* reopens clean */}
             <DialogTrigger asChild>
                 <button title={t('edit')} className="text-indigo-400 hover:text-indigo-600">
                     <Pencil size={16} />
                 </button>
             </DialogTrigger>
             <DialogContent>
+                <DialogDescription className="sr-only">{t('editHouseDetails')}</DialogDescription>
                 <DialogHeader>
                     <DialogTitle>{t('editHouse')}</DialogTitle>
                 </DialogHeader>
@@ -85,6 +88,11 @@ const EditHouseModal = ({ house, onHouseUpdated }: EditHouseModalProps) => {
                             className="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-400"
                         />
                     </FormField>
+
+                    {/* failed: the modal stays open with everything the user typed, so they can retry */}
+                    {submitError && (
+                        <p className="text-sm text-red-600" role="alert">{t(submitError)}</p>
+                    )}
 
                     <button
                         type="submit"

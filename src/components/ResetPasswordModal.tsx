@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import axios from 'axios';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { resetUserPassword } from '@/api/userAdminApi';
 import { AdminPasswordResetSchema } from '@/types';
@@ -19,27 +20,30 @@ const ResetPasswordModal = ({ userId, disabled }: ResetPasswordModalProps) => {
     const [open, setOpen] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [success, setSuccess] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null); // i18n key: resetting the password failed
 
     const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<AdminPasswordReset>({
         resolver: zodResolver(AdminPasswordResetSchema(t)) as never,
     });
 
     const onSubmit = async (data: AdminPasswordReset) => {
+        setSubmitError(null); // clear a previous failure on a new attempt
         try {
             await resetUserPassword(userId, data.newPassword);
             setSuccess(true);
             reset();
-        } catch {
-            //console.error('Could not reset password');
+        } catch (err) {
+            // status only: the axios error also carries the request body, which contains the new password
+            console.error('Could not reset password', axios.isAxiosError(err) ? err.response?.status : undefined);
+            setSubmitError('somethingWentWrong'); // generic: no assumption about the backend status
         }
     };
 
     return (
         <Dialog open={open} onOpenChange={(o) => {
             setOpen(o);
-            if (!o) { setSuccess(false); reset(); }
+            if (!o) { setSuccess(false); setSubmitError(null); reset(); }
         }}>
-            <DialogDescription className="sr-only">{t('resetPasswordDetails')}</DialogDescription>
             <DialogTrigger asChild>
                 <button
                     disabled={disabled}
@@ -50,6 +54,7 @@ const ResetPasswordModal = ({ userId, disabled }: ResetPasswordModalProps) => {
                 </button>
             </DialogTrigger>
             <DialogContent>
+                <DialogDescription className="sr-only">{t('resetPasswordDetails')}</DialogDescription>
                 <DialogHeader>
                     <DialogTitle>{t('resetPassword')}</DialogTitle>
                 </DialogHeader>
@@ -78,6 +83,11 @@ const ResetPasswordModal = ({ userId, disabled }: ResetPasswordModalProps) => {
                                 </button>
                             </div>
                         </FormField>
+
+                        {/* failed: the modal stays open with everything the user typed, so they can retry */}
+                        {submitError && (
+                            <p className="text-sm text-red-600" role="alert">{t(submitError)}</p>
+                        )}
 
                         <button
                             type="submit"

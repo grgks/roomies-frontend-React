@@ -5,7 +5,6 @@ import type {
     Expense, ExpenseFilters,
     Rating, RatingFilters,
     Invitation, InvitationFilters,
-    Message, MessageFilters,
     City, CityInsert, CityUpdate,
     Area, AreaInsert, AreaUpdate,
     PagedResponse, AdminRoommate,
@@ -124,18 +123,6 @@ export const adminDeleteInvitation = async (id: number): Promise<void> => {
     await axiosInstance.delete(`/api/admin/invitations/${id}`);
 };
 
-// Message
-// GET /api/admin/messages - get all messages
-export const adminGetAllMessages = async (filters: MessageFilters): Promise<PagedResponse<Message>> => {
-    const res = await axiosInstance.get('/api/admin/messages', { params: filters });
-    return res.data;
-};
-
-// DELETE /api/admin/messages/{id} - delete message
-export const adminDeleteMessage = async (id: number): Promise<void> => {
-    await axiosInstance.delete(`/api/admin/messages/${id}`);
-};
-
 // City
 // POST /api/admin/cities - add city
 export const adminAddCity = async (data: CityInsert): Promise<City> => {
@@ -170,4 +157,13 @@ export const adminUpdateArea = async (id: number, data: AreaUpdate): Promise<Are
 // DELETE /api/admin/areas/{id} - delete area
 export const adminDeleteArea = async (id: number): Promise<void> => {
     await axiosInstance.delete(`/api/admin/areas/${id}`);
+};
+
+// Loads every page of a paginated admin endpoint, not only the first one
+export const fetchAllPages = async <T>(getPage: (page: number) => Promise<PagedResponse<T>>): Promise<T[]> => {
+    const first = await getPage(0);
+    const rest = await Promise.all(
+        Array.from({ length: Math.max(first.totalPages - 1, 0) }, (_, i) => getPage(i + 1))
+    );
+    return [first, ...rest].flatMap(res => res.data);
 };

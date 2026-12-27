@@ -37,7 +37,6 @@ const AddCityModal = ({ onCityAdded }: AddCityModalProps) => {
 
     return (
         <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o) setSubmitError(null); }}> {/* reopens clean */}
-            <DialogDescription className="sr-only">{t('addCity')}</DialogDescription>
             <DialogTrigger asChild>
                 <button
                     id="add-city-btn"
@@ -48,6 +47,7 @@ const AddCityModal = ({ onCityAdded }: AddCityModalProps) => {
                 </button>
             </DialogTrigger>
             <DialogContent id="add-city-modal">
+                <DialogDescription className="sr-only">{t('addCity')}</DialogDescription>
                 <DialogHeader>
                     <DialogTitle>{t('addCity')}</DialogTitle>
                 </DialogHeader>

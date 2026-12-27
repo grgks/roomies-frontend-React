@@ -18,6 +18,8 @@ interface EditRoommateModalProps {
 const EditAdminRoommateModal = ({ roommate, onRoommateUpdated }: EditRoommateModalProps) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null); // i18n key: updating the roommate failed
+    const [success, setSuccess] = useState(false);
 
     const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<RoommateAdminUpdate>({
         resolver: zodResolver(RoommateAdminUpdateSchema(t)) as never,
@@ -29,27 +31,33 @@ const EditAdminRoommateModal = ({ roommate, onRoommateUpdated }: EditRoommateMod
     });
 
     const onSubmit = async (data: RoommateAdminUpdate) => {
+        setSubmitError(null); // clear a previous failure on a new attempt
         try {
             const updated = await adminUpdateRoommate(roommate.id, data);
             onRoommateUpdated(updated);
-            setOpen(false);
-        } catch {
-            //console.error('Could not update roommate');
+            setSuccess(true); // the modal stays open to show the confirmation
+        } catch (err) {
+            console.error('Could not update roommate', err);
+            setSubmitError('somethingWentWrong'); // generic: no assumption about the backend status
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogDescription className="sr-only">{t('editRoommateDetails')}</DialogDescription>
+        <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o) { setSubmitError(null); setSuccess(false); } }}> {/* reopens clean */}
             <DialogTrigger asChild>
                 <button title={t('edit')} className="text-indigo-400 hover:text-indigo-600">
                     <Pencil size={16} />
                 </button>
             </DialogTrigger>
             <DialogContent>
+                <DialogDescription className="sr-only">{t('editRoommateDetails')}</DialogDescription>
                 <DialogHeader>
                     <DialogTitle>{t('editRoommate')}</DialogTitle>
                 </DialogHeader>
+
+                {success ? (
+                    <p className="text-sm text-green-600 mt-2" role="status">{t('savedSuccessfully')}</p>
+                ) : (
 
                 <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 mt-2">
 
@@ -81,6 +89,11 @@ const EditAdminRoommateModal = ({ roommate, onRoommateUpdated }: EditRoommateMod
                         </select>
                     </FormField>
 
+                    {/* failed: the modal stays open with everything the user typed, so they can retry */}
+                    {submitError && (
+                        <p className="text-sm text-red-600" role="alert">{t(submitError)}</p>
+                    )}
+
                     <button
                         type="submit"
                         disabled={isSubmitting}
@@ -89,6 +102,7 @@ const EditAdminRoommateModal = ({ roommate, onRoommateUpdated }: EditRoommateMod
                         {isSubmitting ? t('saving') : t('saveChanges')}
                     </button>
                 </form>
+                )}
             </DialogContent>
         </Dialog>
     );

@@ -42,6 +42,23 @@ const AboutEn = () => {
                     </div>
                 </div>
 
+                {/* Credits: attribution required by the avatars' CC BY 4.0 license */}
+                <div>
+                    <h2 className="text-lg font-semibold text-slate-700 mb-3">Avatars</h2>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                        Avatars were generated with DiceBear and are a remix of{' '}
+                        <a href="https://personas.draftbit.com/" target="_blank" rel="noopener noreferrer"
+                           className="text-indigo-600 hover:text-indigo-800 transition font-medium">
+                            Personas by Draftbit
+                        </a>
+                        , licensed under{' '}
+                        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer"
+                           className="text-indigo-600 hover:text-indigo-800 transition font-medium">
+                            CC BY 4.0
+                        </a>.
+                    </p>
+                </div>
+
                 {/* Developer */}
                 <div className="border-t pt-8">
                     <h2 className="text-lg font-semibold text-slate-700 mb-2">Developer</h2>

@@ -37,7 +37,6 @@ const ConfirmDeleteModal = ({ onConfirm, triggerIcon, title, message, disabled, 
 
     return (
         <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o) setError(null); }}> {/* reopens clean */}
-            <DialogDescription className="sr-only">{title}</DialogDescription>
             <DialogTrigger asChild>
                 <button
                     disabled={disabled}
@@ -52,7 +51,7 @@ const ConfirmDeleteModal = ({ onConfirm, triggerIcon, title, message, disabled, 
                     <DialogTitle>{title}</DialogTitle>
                 </DialogHeader>
                 <div className="flex flex-col gap-4 mt-2">
-                    <p className="text-sm text-slate-600">{message}</p>
+                    <DialogDescription className="text-sm text-slate-600">{message}</DialogDescription>
                     {/* delete failed: the modal stays open, nothing was removed from the list, the user can retry or cancel */}
                     {error && (
                         <p className="text-sm text-red-600" role="alert">{t(error)}</p>

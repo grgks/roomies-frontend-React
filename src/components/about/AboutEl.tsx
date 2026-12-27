@@ -10,7 +10,7 @@ const AboutEl = () => {
                 <div>
                     <h1 className="text-3xl font-bold text-slate-800 mb-2">Σχετικά με το Roommies</h1>
                     <p className="text-sm text-slate-600 leading-relaxed">
-                        Το RoomMies είναι μια full-stack πλατφόρμα διαχείρισης συγκατοίκησης, σχεδιασμένη για να απλοποιεί τη ζωή σε κοινόχρηστο χώρο.
+                        Το Roommies είναι μια full-stack πλατφόρμα διαχείρισης συγκατοίκησης, σχεδιασμένη για να απλοποιεί τη ζωή σε κοινόχρηστο χώρο.
                         Από τη διαχείριση εξόδων και εργασιών μέχρι την επικοινωνία σε πραγματικό χρόνο και τις προσκλήσεις σπιτιού.
                         Όλα όσα χρειάζεται ένα κοινόχρηστο νοικοκυριό, σε ένα μέρος.
                     </p>
@@ -40,6 +40,23 @@ const AboutEl = () => {
                             </span>
                         ))}
                     </div>
+                </div>
+
+                {/* Credits: attribution required by the avatars' CC BY 4.0 license */}
+                <div>
+                    <h2 className="text-lg font-semibold text-slate-700 mb-3">Avatars</h2>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                        Τα avatars δημιουργήθηκαν με το DiceBear και είναι διασκευή του{' '}
+                        <a href="https://personas.draftbit.com/" target="_blank" rel="noopener noreferrer"
+                           className="text-indigo-600 hover:text-indigo-800 transition font-medium">
+                            Personas by Draftbit
+                        </a>
+                        , με άδεια{' '}
+                        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer"
+                           className="text-indigo-600 hover:text-indigo-800 transition font-medium">
+                            CC BY 4.0
+                        </a>.
+                    </p>
                 </div>
 
                 {/* Developer */}

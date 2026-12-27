@@ -4,6 +4,7 @@ import { Bell, X, MessageCircle, Receipt, Mail, MessagesSquare } from 'lucide-re
 import useNotifications from '@/hooks/useNotifications';
 import type { Notification } from '@/context/NotificationContext';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 const getNotificationRoute = (notification: Notification): string => {
     switch (notification.type) {
@@ -27,6 +28,27 @@ const getNotificationIcon = (type: Notification['type']) => {
         case 'INQUIRY_ACCEPTED':
         case 'INQUIRY_MESSAGE':   return <MessagesSquare size={14} className="text-amber-500" />;
     }
+};
+
+// The server sends ready English text. The type picks the translation, the pattern keeps the name / amount.
+const NOTIFICATION_TEXTS: Record<Notification['type'], { pattern: RegExp; key: string }> = {
+    NEW_MESSAGE:       { pattern: /^New message from (?<name>.+)$/, key: 'notificationNewMessage' },
+    INQUIRY_MESSAGE:   { pattern: /^New message from (?<name>.+)$/, key: 'notificationNewMessage' },
+    NEW_EXPENSE_SPLIT: { pattern: /^New expense: (?<description>.+) — you owe (?<amount>.+)€$/, key: 'notificationNewExpense' },
+    NEW_INVITATION:    { pattern: /^New invitation from (?<name>.+)$/, key: 'notificationNewInvitation' },
+    NEW_INQUIRY:       { pattern: /^New inquiry from (?<name>.+)$/, key: 'notificationNewInquiry' },
+    INQUIRY_ACCEPTED:  { pattern: /^(?<name>.+) replied to your inquiry$/, key: 'notificationInquiryReply' },
+};
+
+const getNotificationText = (notification: Notification, t: TFunction): string => {
+    const text = NOTIFICATION_TEXTS[notification.type];
+    const values = text?.pattern.exec(notification.message)?.groups;
+
+    // unknown type or text: show it as the server sent it
+    if (!values) return notification.message;
+
+    // escapeValue: false -> React already escapes the text
+    return t(text.key, { ...values, interpolation: { escapeValue: false } });
 };
 
 interface NotificationPanelProps {
@@ -111,8 +133,8 @@ const NotificationPanel = ({ open, onClose }: NotificationPanelProps) => {
                                     {getNotificationIcon(n.type)}
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className={`text-sm truncate ${!n.isRead ? 'text-slate-700 font-medium' : 'text-slate-500'}`}>
-                                        {n.message}
+                                    <p className={`text-sm wrap-break-word ${!n.isRead ? 'text-slate-700 font-medium' : 'text-slate-500'}`}>
+                                        {getNotificationText(n, t)}
                                     </p>
                                     <p className="text-xs text-slate-400 mt-0.5">
                                         {new Date(n.createdAt).toLocaleTimeString(t('locale'), { // follows the selected language ("el" / "en")

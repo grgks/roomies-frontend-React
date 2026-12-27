@@ -18,6 +18,8 @@ interface EditUserModalProps {
 const EditUserModal = ({ user, onUserUpdated }: EditUserModalProps) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null); // i18n key: updating the user failed
+    const [success, setSuccess] = useState(false);
     const [pendingData, setPendingData] = useState<UserAdminUpdate | null>(null);
 
     const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<UserAdminUpdate>({
@@ -32,13 +34,15 @@ const EditUserModal = ({ user, onUserUpdated }: EditUserModalProps) => {
     });
 
     const performUpdate = async (data: UserAdminUpdate) => {
+        setSubmitError(null); // clear a previous failure on a new attempt
         try {
             const updated = await updateUser(user.id, data);
             onUserUpdated(updated);
-            setOpen(false);
+            setSuccess(true); // the modal stays open to show the confirmation
             setPendingData(null);
-        } catch {
-            //console.error('Could not update user');
+        } catch (err) {
+            console.error('Could not update user', err);
+            setSubmitError('somethingWentWrong'); // generic: no assumption about the backend status
         }
     };
 
@@ -52,25 +56,30 @@ const EditUserModal = ({ user, onUserUpdated }: EditUserModalProps) => {
     };
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogDescription className="sr-only">{t('editUserDetails')}</DialogDescription>
+        <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o) { setSubmitError(null); setSuccess(false); setPendingData(null); } }}> {/* reopens clean */}
             <DialogTrigger asChild>
                 <button className="text-indigo-400 hover:text-indigo-600" title={t('edit')}>
                     <Pencil size={16} />
                 </button>
             </DialogTrigger>
             <DialogContent>
+                <DialogDescription className="sr-only">{t('editUserDetails')}</DialogDescription>
                 <DialogHeader>
                     <DialogTitle>{t('editUser')}</DialogTitle>
                 </DialogHeader>
 
-                {pendingData ? (
+                {success ? (
+                    <p className="text-sm text-green-600 mt-2" role="status">{t('savedSuccessfully')}</p>
+                ) : pendingData ? (
                     <div className="flex flex-col gap-4 mt-2">
                         <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3">
                             {t('emailChangeWarning')}
                         </p>
+                        {submitError && (
+                            <p className="text-sm text-red-600" role="alert">{t(submitError)}</p>
+                        )}
                         <div className="flex gap-2 justify-end">
-                            <Button variant="outline" onClick={() => setPendingData(null)}>
+                            <Button variant="outline" onClick={() => { setPendingData(null); setSubmitError(null); }}>
                                 {t('cancel')}
                             </Button>
                             <Button variant="destructive" onClick={() => performUpdate(pendingData)}>
@@ -106,6 +115,11 @@ const EditUserModal = ({ user, onUserUpdated }: EditUserModalProps) => {
                                 className="w-4 h-4"
                             />
                         </div>
+
+                        {/* failed: the modal stays open with everything the user typed, so they can retry */}
+                        {submitError && (
+                            <p className="text-sm text-red-600" role="alert">{t(submitError)}</p>
+                        )}
 
                         <button
                             type="submit"

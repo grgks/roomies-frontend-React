@@ -161,7 +161,7 @@ const AdminUsersPage = () => {
 
                                     <ConfirmDeleteModal
                                         title={t('hardDeleteUser')}
-                                        message={t('hardDeleteConfirmMessage')}
+                                        message={t('hardDeleteConfirmMessage', { email: u.email })}
                                         disabled={!isSuperAdmin}
                                         disabledTitle={t('onlySuperAdminCanDoThis')}
                                         onConfirm={async () => {

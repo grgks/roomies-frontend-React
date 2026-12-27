@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Plus } from 'lucide-react';
 import { createExpense } from '@/api/expenseApi';
 import { type Expense, ExpenseInsertSchema } from '@/types';
@@ -21,6 +21,7 @@ interface AddExpenseModalProps {
 
 const AddExpenseModal = ({ houseId, onExpenseAdded }: AddExpenseModalProps) => {
     const [open, setOpen] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null); // i18n key: creating the expense failed
     const { t } = useTranslation();
 
     const AddExpenseSchema = ExpenseInsertSchema(t).omit({ houseId: true });
@@ -30,6 +31,7 @@ const AddExpenseModal = ({ houseId, onExpenseAdded }: AddExpenseModalProps) => {
     });
 
     const onSubmit = async (data: AddExpenseForm) => {
+        setSubmitError(null); // clear a previous failure on a new attempt
         try {
             const expense = await createExpense({
                 description: data.description,
@@ -40,13 +42,14 @@ const AddExpenseModal = ({ houseId, onExpenseAdded }: AddExpenseModalProps) => {
             onExpenseAdded(expense);
             reset();
             setOpen(false);
-        } catch {
-            console.error('Could not create expense');
+        } catch (err) {
+            console.error('Could not create expense', err);
+            setSubmitError('somethingWentWrong'); // generic: no assumption about the backend status
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o) setSubmitError(null); }}> {/* reopens clean */}
             <DialogTrigger asChild>
                 <button
                     id="add-expense-btn"
@@ -57,6 +60,7 @@ const AddExpenseModal = ({ houseId, onExpenseAdded }: AddExpenseModalProps) => {
                 </button>
             </DialogTrigger>
             <DialogContent id="add-expense-modal">
+                <DialogDescription className="sr-only">{t('addExpense')}</DialogDescription>
                 <DialogHeader>
                     <DialogTitle>{t('addExpense')}</DialogTitle>
                 </DialogHeader>
@@ -91,6 +95,11 @@ const AddExpenseModal = ({ houseId, onExpenseAdded }: AddExpenseModalProps) => {
                             className="w-full border rounded-lg px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-400"
                         />
                     </FormField>
+
+                    {/* failed: the modal stays open with everything the user typed, so they can retry */}
+                    {submitError && (
+                        <p className="text-sm text-red-600" role="alert">{t(submitError)}</p>
+                    )}
 
                     <button
                         id="expense-submit-btn"

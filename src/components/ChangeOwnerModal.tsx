@@ -17,11 +17,14 @@ const ChangeOwnerModal = ({ house, onOwnerChanged }: ChangeOwnerModalProps) => {
     const [roommates, setRoommates] = useState<AdminRoommate[]>([]);
     const [selectedId, setSelectedId] = useState<number | ''>('');
     const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null); // i18n key, translated at render
 
     useEffect(() => {
         if (open) {
-            adminGetRoommatesByHouse(house.id).then(setRoommates).catch(() => setRoommates([]));
+            adminGetRoommatesByHouse(house.id).then(setRoommates).catch(() => {
+                setRoommates([]);
+                setError('couldNotLoadRoommates'); // otherwise the list just looks empty
+            });
         } else {
             setSelectedId('');
             setError(null);
@@ -30,7 +33,7 @@ const ChangeOwnerModal = ({ house, onOwnerChanged }: ChangeOwnerModalProps) => {
 
     const handleSubmit = async () => {
         if (selectedId === '') {
-            setError(t('selectRoommateRequired'));
+            setError('selectRoommateRequired');
             return;
         }
         setError(null);
@@ -40,7 +43,7 @@ const ChangeOwnerModal = ({ house, onOwnerChanged }: ChangeOwnerModalProps) => {
             onOwnerChanged(updated);
             setOpen(false);
         } catch {
-            setError(t('couldNotChangeOwner'));
+            setError('couldNotChangeOwner');
         } finally {
             setSubmitting(false);
         }
@@ -48,13 +51,13 @@ const ChangeOwnerModal = ({ house, onOwnerChanged }: ChangeOwnerModalProps) => {
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogDescription className="sr-only">{t('changeOwnerDetails')}</DialogDescription>
             <DialogTrigger asChild>
                 <button title={t('changeOwner')} className="text-amber-500 hover:text-amber-700">
                     <ArrowRightLeft size={16} />
                 </button>
             </DialogTrigger>
             <DialogContent>
+                <DialogDescription className="sr-only">{t('changeOwnerDetails')}</DialogDescription>
                 <DialogHeader>
                     <DialogTitle>{t('changeOwner')}</DialogTitle>
                 </DialogHeader>
@@ -71,7 +74,7 @@ const ChangeOwnerModal = ({ house, onOwnerChanged }: ChangeOwnerModalProps) => {
                                 <option key={r.id} value={r.id}>{r.firstname} {r.lastname}</option>
                             ))}
                     </select>
-                    {error && <p className="text-xs text-red-500">{error}</p>}
+                    {error && <p className="text-xs text-red-500" role="alert">{t(error)}</p>}
                     <Button disabled={submitting} onClick={handleSubmit}>
                         {submitting ? t('saving') : t('saveChanges')}
                     </Button>
