@@ -3,7 +3,7 @@ import Layout from '@/components/Layout';
 import { useParams, useNavigate } from 'react-router-dom';
 import useAuth from '@/hooks/useAuth';
 import LoadingSpinner from '@/components/LoadSpinner';
-import { getMessagesByHouseId, getMySentMessage, getMyReceivedMessage, sendMessage, markMessageAsRead } from '@/api/messageApi';
+import { getMessagesByHouseId, getMyConversation, sendMessage, markMessageAsRead } from '@/api/messageApi';
 import type { Message } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Send } from 'lucide-react';
@@ -38,20 +38,12 @@ const MessageViewPage = () => {
                         localStorage.setItem(`lastSeenHouseMsg_${houseId}`, String(msgs[msgs.length - 1].id));
                     }
                 } else if (targetRoommateId) {
-                    const [sent, received] = await Promise.all([
-                        getMySentMessage(),
-                        getMyReceivedMessage(),
-                    ]);
-                    const conversation = [
-                        ...sent.filter(m => m.receiverId === targetRoommateId),
-                        ...received.filter(m => m.senderId === targetRoommateId),
-                    ].sort((a, b) =>
-                        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-                    );
+                    // the backend returns only this conversation, already sorted oldest first
+                    const conversation = await getMyConversation(targetRoommateId);
                     setMessages(conversation);
 
                     // mark unread as read: secondary, a failure must not hide the loaded conversation
-                    const unread = received.filter(m => m.senderId === targetRoommateId && !m.isRead);
+                    const unread = conversation.filter(m => m.senderId === targetRoommateId && !m.isRead);
                     try {
                         await Promise.all(unread.map(m => markMessageAsRead(m.id)));
                     } catch (err) {
