@@ -26,21 +26,21 @@ export const NAV_LINKS = [
 
 // Avatars
 export const AVATARS = [
-    { id: 'avatar_1',  url: 'https://api.dicebear.com/7.x/personas/svg?seed=Felix' },
-    { id: 'avatar_2',  url: 'https://api.dicebear.com/7.x/personas/svg?seed=Mia' },
-    { id: 'avatar_3',  url: 'https://api.dicebear.com/7.x/personas/svg?seed=Alex' },
-    { id: 'avatar_4',  url: 'https://api.dicebear.com/7.x/personas/svg?seed=Jordan' },
-    { id: 'avatar_5',  url: 'https://api.dicebear.com/7.x/personas/svg?seed=Sam' },
-    { id: 'avatar_6',  url: 'https://api.dicebear.com/7.x/personas/svg?seed=Taylor' },
-    { id: 'avatar_7',  url: 'https://api.dicebear.com/7.x/personas/svg?seed=Morgan' },
-    { id: 'avatar_8',  url: 'https://api.dicebear.com/7.x/personas/svg?seed=Casey' },
-    { id: 'avatar_9',  url: 'https://api.dicebear.com/7.x/personas/svg?seed=Riley' },
-    { id: 'avatar_10', url: 'https://api.dicebear.com/7.x/personas/svg?seed=Drew' },
+    { id: 'avatar_1',  url: '/avatars/avatar_1.svg' },
+    { id: 'avatar_2',  url: '/avatars/avatar_2.svg' },
+    { id: 'avatar_3',  url: '/avatars/avatar_3.svg' },
+    { id: 'avatar_4',  url: '/avatars/avatar_4.svg' },
+    { id: 'avatar_5',  url: '/avatars/avatar_5.svg' },
+    { id: 'avatar_6',  url: '/avatars/avatar_6.svg' },
+    { id: 'avatar_7',  url: '/avatars/avatar_7.svg' },
+    { id: 'avatar_8',  url: '/avatars/avatar_8.svg' },
+    { id: 'avatar_9',  url: '/avatars/avatar_9.svg' },
+    { id: 'avatar_10', url: '/avatars/avatar_10.svg' },
 ] as const;
 
 export const PRIVACY_POLICY_LAST_UPDATED = {
-    el: "18 Δεκεμβρίου 2026",
-    en: "December 18, 2026",
+    el: "27 Δεκεμβρίου 2026",
+    en: "December 25, 2026",
 };
 
 export const TERMS_LAST_UPDATED = {
