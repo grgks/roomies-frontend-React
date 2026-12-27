@@ -26,7 +26,6 @@ const InstructionEn = () => {
                             <li>Add expenses that you have paid.</li>
                             <li>A share will automatically be created for the other roommates (if you have any).</li>
                             <li>View detailed information about expenses and shares.</li>
-                            <li>Edit your expenses.</li>
                             <li>Mark the share assigned to you as paid.</li>
                             <li>See which shares of your expenses have been paid or remain unpaid by your roommates.</li>
                         </ul>
@@ -126,7 +125,7 @@ const InstructionEn = () => {
                             <li>Change your password.</li>
                             <li>Select or change your avatar.</li>
                             <li>Choose whether you want to appear in house owners' roommate searches.</li>
-                            <li>Deactivate your account.</li>
+                            <li>Deactivate or permanently delete your account.</li>
                             <li>Change language (English/Greek).</li>
                         </ul>
                     </section>
