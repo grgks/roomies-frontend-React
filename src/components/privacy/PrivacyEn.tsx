@@ -23,6 +23,9 @@ const PrivacyEn = () => {
                             <li>First name, last name, gender (roommate profile)</li>
                             <li>Phone number (user profile)</li>
                             <li>Usage data: expenses, tasks, messages, ratings, invitations</li>
+                            <li>Co-living profile and preferences, if you fill them in: age, smoking, pets, noise level, visitors, preferred roommate gender, whether you are LGBTQ+ friendly, house search criteria (area, rooms, budget)</li>
+                            <li>House details and photos you add</li>
+                            <li>Technical device information used to send push notifications, if you enable them</li>
                             {/* Stored by Keycloak as terms_and_conditions (timestamp only, no date of birth) */}
                             <li>Date and time you accepted the Terms of Service and confirmed that you are at least 18 years old (we do not collect your date of birth)</li>
                         </ul>
@@ -78,7 +81,7 @@ const PrivacyEn = () => {
                             <li>Authentication via Keycloak. Passwords never stored by the application</li>
                             <li>Tokens stored as httpOnly, SameSite=Strict cookies</li>
                             <li>Message content encrypted at rest (AES/GCM)</li>
-                            <li>Rate limiting (50 requests/minute per IP)</li>
+                            <li>Rate limiting to protect against abuse</li>
                         </ul>
                     </section>
 
@@ -92,9 +95,19 @@ const PrivacyEn = () => {
                             <li><strong>Sentry (Functional Software Inc.)</strong> - application error tracking
                                 (no PII, cookieless). Data hosted in the EU (Frankfurt).
                                 Legal basis: legitimate interest (GDPR Art. 6(1)(f)) for service reliability improvements.</li>
-                            <li><strong>Umami Cloud</strong> - anonymous usage analytics (cookieless, no PII, EU data region).
-                                For logged-in users, we link sessions using an internal numeric identifier to improve the service.
+                            <li><strong>Umami Cloud</strong> - usage analytics (cookieless, EU data region).
+                                For logged-in users, the data is pseudonymised: we link sessions using an internal numeric
+                                identifier to improve the service, without sending your name, email or phone number.
                                 Legal basis: legitimate interest (GDPR Art. 6(1)(f)).</li>
+                            <li><strong>Hetzner</strong> - Keycloak hosting (account sign-in details)</li>
+                            <li><strong>Azure Storage</strong> - house photo storage</li>
+                            <li><strong>GitHub</strong> - temporary storage of database backups (7 days)</li>
+                            <li><strong>Resend</strong> - account emails (e.g. email verification)</li>
+                            <li><strong>Google Gemini</strong> - generates the AI house report when you or one of your
+                                roommates request it. Amounts, debts and expense and task descriptions are sent, with
+                                roommate names replaced by labels. Please avoid personal details in descriptions.</li>
+                            <li><strong>Google, Apple, Mozilla, Microsoft</strong> - push notification delivery, depending on
+                                your device or browser, if you enable them</li>
                         </ul>
                         <p className="text-sm text-slate-600 mt-2">
                             All your data is stored and processed within the European Union.
