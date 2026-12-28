@@ -39,8 +39,8 @@ export const AVATARS = [
 ] as const;
 
 export const PRIVACY_POLICY_LAST_UPDATED = {
-    el: "27 Δεκεμβρίου 2026",
-    en: "December 25, 2026",
+    el: "28 Δεκεμβρίου 2026",
+    en: "December 28, 2026",
 };
 
 export const TERMS_LAST_UPDATED = {
