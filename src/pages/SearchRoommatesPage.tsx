@@ -83,7 +83,7 @@ const SearchRoommatesPage = () => {
             v.noiseLevel || v.visitors || v.lgbtqFriendly || v.minAge || v.maxAge);
 
     // allSettled: one missing profile only hides that row's icons, not the whole search (same as SearchHousesPage)
-    const fetchProfiles = async (list: RoommateSearch[]) => {
+    const fetchProfiles = useCallback(async (list: RoommateSearch[]) => {
         if (list.length === 0) return;
         const results = await Promise.allSettled(
             list.map(r => getRoommateProfile(r.id))
@@ -93,11 +93,11 @@ const SearchRoommatesPage = () => {
             if (r.status === 'fulfilled' && r.value) map[list[i].id] = r.value;
         });
         setProfiles(prev => ({ ...prev, ...map }));
-    };
+    }, []);
 
     // never rejects: on failure isOwner stays false, so the results show without inquiry actions
     // (the safe default: a plain member would get 403 anyway)
-    const loadOwnerContext = async () => {
+    const loadOwnerContext = useCallback(async () => {
         if (!houseId) return;
         try {
             const [myHouse, inquiries] = await Promise.all([getMyHouse(), getMyInquiries()]);
@@ -111,10 +111,10 @@ const SearchRoommatesPage = () => {
         } catch (err) {
             console.error('Could not load owner context', err);
         }
-    };
+    }, [houseId, roommateId]);
 
     // Fresh search (page 0). replaces results
-    const doSearch = async (filters: RoommateFilters) => {
+    const doSearch = useCallback(async (filters: RoommateFilters) => {
         activeFiltersRef.current = filters;
         const result = await searchRoommatesWithScores(filters, 0);
         setRoommates(result.roommates);
@@ -123,7 +123,7 @@ const SearchRoommatesPage = () => {
         setHasMore(result.currentPage + 1 < result.totalPages);
         setProfiles({});
         await fetchProfiles(result.roommates);
-    };
+    }, [fetchProfiles]);
 
     // Load next page.  appends results
     const loadMore = useCallback(async () => {
@@ -146,7 +146,7 @@ const SearchRoommatesPage = () => {
         } finally {
             setLoadingMore(false);
         }
-    }, [page, hasMore, loadingMore]);
+    }, [page, hasMore, loadingMore, fetchProfiles]);
 
     //Initial load
     useEffect(() => {
@@ -172,8 +172,7 @@ const SearchRoommatesPage = () => {
                     // no preferences saved: that's fine
                 }
 
-                // loadOwnerContext catches its own errors, so only doSearch can reject here
-                await Promise.all([doSearch({}), loadOwnerContext()]);
+                await doSearch({});
             } catch {
                 setError('couldNotLoadRoommates'); // i18n key, translated at render
             } finally {
@@ -181,7 +180,12 @@ const SearchRoommatesPage = () => {
             }
         };
         void init(); // errors handled above
-    }, []);
+    }, [doSearch]);
+
+    // separate effect: a change of houseId reloads only the owner actions, not the search or the filters
+    useEffect(() => {
+        void loadOwnerContext(); // catches its own errors
+    }, [loadOwnerContext]);
 
     //handlers
 

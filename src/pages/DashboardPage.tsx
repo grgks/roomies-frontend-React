@@ -28,14 +28,14 @@ const DashboardPage = () => {
     // and back to this page.
     useEffect(() => {
         void refreshAuth(); // catches its own errors (AuthProvider)
-    }, []);
+    }, [refreshAuth]);
 
     // Request push notification permission once after login.
     // The browser remembers the user's choice. if already granted or denied,
     // it won't show the prompt again. Only triggers on first visit.
     useEffect(() => {
         void requestPushPermission(); // catches its own errors, resolves to false on failure
-    }, []);
+    }, [requestPushPermission]);
 
     useEffect(() => {
         if (!houseId) return;

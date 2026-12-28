@@ -85,7 +85,7 @@ const HouseViewPage = () => {
             }
         };
         void fetchData(); // errors handled above
-    }, [houseId]);
+    }, [houseId, refreshAuth]);
 
     const [leaveOpen, setLeaveOpen] = useState(false);
     const [leaving, setLeaving] = useState(false);
