@@ -12,7 +12,7 @@ import {BrowserRouter} from "react-router-dom";
 import {AuthProvider} from "@/context/AuthProvider.tsx";
 import ErrorBoundary from "@/components/ErrorBoundary.tsx";
 import '@/services/i18n.ts';
-import { NotificationProvider } from "@/context/NotificationContext.tsx";
+import { NotificationProvider } from "@/context/NotificationProvider.tsx";
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
