@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import axios from 'axios';
 import { AuthContext } from './AuthContext.ts';
 import keycloak, { initKeycloak } from '../services/keycloakService';
 import axiosInstance from "@/services/axiosInstance.ts";
@@ -27,6 +28,40 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const [isAdmin, setIsAdmin] = useState(false);
     const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+
+    // Loads roommate and house together. Used at startup and whenever a page needs fresh data.
+    // useCallback: same function on every render, so pages can safely list it in their effect dependencies.
+    // Never rejects: each part handles its own failure
+    const refreshAuth = useCallback(async () => {
+        const loadRoommate = async () => {
+            try {
+                const res = await axiosInstance.get('/api/roommate/me');
+                setHasRoommate(true);
+                setRoommateId(res.data.id);
+            } catch (err) {
+                // only 404 means "no profile yet" and leads to /complete-profile.
+                // a temporary failure must not send an existing roommate there
+                if (axios.isAxiosError(err) && err.response?.status === 404) {
+                    setHasRoommate(false);
+                } else {
+                    console.error('Could not load roommate', err);
+                }
+            }
+        };
+
+        // getMyHouse returns null when the user has no house (204 or legacy 404)
+        const loadHouse = async () => {
+            try {
+                const myHouse = await getMyHouse();
+                setHouseId(myHouse?.id ?? null);
+            } catch (err) {
+                // temporary failure: keep the current house instead of showing "no house"
+                console.error('Could not load house', err);
+            }
+        };
+
+        await Promise.all([loadRoommate(), loadHouse()]);
+    }, []);
 
     useEffect(() => {
         // StrictMode runs this effect twice in dev: the first run is cleaned up (cancelled = true) and stops
@@ -67,29 +102,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     // user may already exist
                 }
 
-                try {
-                    const user = await getMe();
-                    setAvatarId(user.avatarId);
-                } catch {
-                    // ignore
-                }
-
-                // Check if Roommate exists
-                try {
-                    const res = await axiosInstance.get('/api/roommate/me');
-                    setHasRoommate(true);
-                    setRoommateId(res.data.id);
-                } catch {
-                    setHasRoommate(false);
-                }
-
-                // Fetch houseId (getMyHouse returns null when the user has no house: 204 or legacy 404)
-                try {
-                    const myHouse = await getMyHouse();
-                    setHouseId(myHouse?.id ?? null);
-                } catch {
-                    setHouseId(null);
-                }
+                // independent of each other, so they run together instead of one after the other
+                await Promise.all([
+                    getMe()
+                        .then(user => setAvatarId(user.avatarId))
+                        .catch(() => { /* avatar is decorative: keep the default */ }),
+                    refreshAuth(),
+                ]);
 
                 setUserEmail(keycloak.tokenParsed?.email);
 
@@ -114,7 +133,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         void initAuth();  // initAuth catches its own errors (try/catch/finally)
         return () => { cancelled = true; };
-    }, []);
+    }, [refreshAuth]);
 
     // Keycloak sends the user straight back to the page they wanted (keycloak-js strips the #code itself).
     // Only same-site relative paths: "/expenses" yes, "//evil.com" or "/\evil.com" no (browsers read those as another host).
@@ -137,23 +156,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
         keycloak.logout({ redirectUri: window.location.origin })
             .catch(err => console.error('Keycloak logout failed', err));
-    };
-
-    const refreshAuth = async () => {
-        try {
-            const res =await axiosInstance.get('/api/roommate/me');
-            setHasRoommate(true);
-            setRoommateId(res.data.id);
-        } catch {
-            setHasRoommate(false);
-        }
-
-        try {
-            const myHouse = await getMyHouse();
-            setHouseId(myHouse?.id ?? null);
-        } catch {
-            setHouseId(null);
-        }
     };
 
     return (
