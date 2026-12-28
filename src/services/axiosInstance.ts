@@ -64,10 +64,15 @@ axiosInstance.interceptors.response.use(
                 processQueue(null);
                 return axiosInstance(originalRequest);
             } catch (refreshError) {
-                // Refresh failed - logout user
                 processQueue(refreshError);
-                await axiosInstance.post('/api/auth/logout');
-                window.location.href = '/login';
+
+                // 401 = the backend says the session is really over -> logout.
+                // anything else (no internet, restart, 500, 429) is temporary: stay logged in, the next request tries again
+                if (axios.isAxiosError(refreshError) && refreshError.response?.status === 401) {
+                    // a failed logout call must not block the redirect
+                    await axiosInstance.post('/api/auth/logout').catch(() => {});
+                    window.location.href = '/login';
+                }
                 return Promise.reject(refreshError);
             } finally {
                 isRefreshing = false;

@@ -1,36 +1,14 @@
-import { createContext, useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { connectStomp, disconnectStomp } from '@/services/stompService';
 import useAuth from '@/hooks/useAuth';
+import { NotificationContext, type Notification } from '@/context/NotificationContext';
 import {
     getMyNotifications,
     getUnreadCount,
     markAsRead as apiMarkAsRead,
     markAllAsRead as apiMarkAllAsRead,
     type NotificationDTO,
-    type NotificationType,
 } from '@/api/notificationApi';
-
-// re-export: existing imports from the context keep working
-export type { NotificationType };
-
-
-export interface Notification {
-    id: number | null;
-    type: NotificationType;
-    message: string;
-    referenceId: number;
-    isRead: boolean;
-    createdAt: string;
-}
-
-interface NotificationContextType {
-    notifications: Notification[];
-    unreadCount: number;
-    markAsRead: (id: number) => void;
-    markAllAsRead: () => void;
-}
-
-export const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 const mapDTO = (dto: NotificationDTO): Notification => ({
     id: dto.id,
@@ -46,17 +24,23 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
     const [unreadCount, setUnreadCount] = useState(0);
     const { isAuthenticated } = useAuth();
 
+    // loads the list and the unread count from the server
+    const loadNotifications = useCallback(() => {
+        getMyNotifications().then(data => {
+            setNotifications(data.map(mapDTO));
+        }).catch(() => {});
+
+        getUnreadCount().then(count => {
+            setUnreadCount(count);
+        }).catch(() => {});
+    }, []);
+
+    // initial load, independent of the WebSocket: the list shows even if the connection fails
     useEffect(() => {
         if (isAuthenticated) {
-            getMyNotifications().then(data => {
-                setNotifications(data.map(mapDTO));
-            }).catch(() => {});
-
-            getUnreadCount().then(count => {
-                setUnreadCount(count);
-            }).catch(() => {});
+            loadNotifications();
         }
-    }, [isAuthenticated]);
+    }, [isAuthenticated, loadNotifications]);
 
     const handleNotification = useCallback((raw: unknown) => {
         const n = raw as NotificationDTO;
@@ -64,14 +48,16 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
         setUnreadCount(prev => prev + 1);
     }, []);
 
+    // loadNotifications runs again on every (re)connect,
+    // to bring whatever arrived while the connection was down
     useEffect(() => {
         if (isAuthenticated) {
-            connectStomp(handleNotification);
+            connectStomp(handleNotification, loadNotifications);
         }
         return () => {
             disconnectStomp();
         };
-    }, [isAuthenticated, handleNotification]);
+    }, [isAuthenticated, handleNotification, loadNotifications]);
 
     const markAsRead = (id: number) => {
         apiMarkAsRead(id).then(() => {

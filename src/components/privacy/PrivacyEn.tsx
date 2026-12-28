@@ -26,6 +26,7 @@ const PrivacyEn = () => {
                             <li>Co-living profile and preferences, if you fill them in: age, smoking, pets, noise level, visitors, preferred roommate gender, whether you are LGBTQ+ friendly, house search criteria (area, rooms, budget)</li>
                             <li>House details and photos you add</li>
                             <li>Technical device information used to send push notifications, if you enable them</li>
+                            <li>IP address, used for rate limiting and protection against abuse. For this purpose it is kept only temporarily in memory, removed a few minutes after your last request and not stored in the database. If the limit is exceeded, only part of it is logged</li>
                             {/* Stored by Keycloak as terms_and_conditions (timestamp only, no date of birth) */}
                             <li>Date and time you accepted the Terms of Service and confirmed that you are at least 18 years old (we do not collect your date of birth)</li>
                         </ul>

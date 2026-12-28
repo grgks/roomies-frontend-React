@@ -1,4 +1,4 @@
-import {useEffect, useState, Fragment} from 'react';
+import {useCallback, useEffect, useState, Fragment} from 'react';
 import Layout from '@/components/Layout';
 import PageTable from '@/components/PageTable';
 import {Button} from '@/components/ui/button';
@@ -60,7 +60,8 @@ const SearchHousesPage = () => {
     const hasActiveFilters = (v: HouseFilterValues) =>
         !!(v.minBudget || v.maxBudget || v.requiresHeating || v.requiresAC || v.requiresFurnished);
 
-    const fetchProfiles = async (houseList: House[]) => {
+    // useCallback: stable functions, so the initial-load effect can depend on doSearch and still run once
+    const fetchProfiles = useCallback(async (houseList: House[]) => {
         if (houseList.length === 0) {
             setProfiles({});
             return;
@@ -73,9 +74,9 @@ const SearchHousesPage = () => {
             if (r.status === 'fulfilled' && r.value) map[houseList[i].id] = r.value;
         });
         setProfiles(map);
-    };
+    }, []);
 
-    const doSearch = async (filters: HouseFilters) => {
+    const doSearch = useCallback(async (filters: HouseFilters) => {
         const [housesRes, inquiries] = await Promise.all([
             searchHouses(filters) as unknown as PagedResponse<House>,
             getMyInquiries(),
@@ -84,7 +85,7 @@ const SearchHousesPage = () => {
         setHouses(houseList);
         setInquiryByHouse(new Map(inquiries.map(inq => [inq.houseId, inq])));
         await fetchProfiles(houseList);
-    };
+    }, [fetchProfiles]);
 
     //Initial load
     useEffect(() => {
@@ -115,7 +116,7 @@ const SearchHousesPage = () => {
             }
         };
         void init(); // catches its own errors (sets error state)
-    }, []);
+    }, [doSearch]);
 
     //handlers
 

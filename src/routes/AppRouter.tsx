@@ -178,9 +178,6 @@ const AppRouter = () => {
                 </WaitForAuth>
             } />
 
-            {/* WaitForAuth: keycloak.init must read the #code in this URL before the redirect drops it */}
-            <Route path="/callback" element={<WaitForAuth><Navigate to="/" replace /></WaitForAuth>} />
-
             {/* Catch-all 404: only one "*" route, otherwise the first one always wins */}
             <Route path="*" element={<NotFoundPage />} />
         </Routes>
