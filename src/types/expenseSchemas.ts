@@ -36,12 +36,6 @@ export const ExpenseInsertSchema = (t: (key: string) => string) => z.object({
 });
 export type ExpenseInsert = z.infer<ReturnType<typeof ExpenseInsertSchema>>;
 
-//ExpenseUpdate
-export const ExpenseUpdateSchema = (t: (key: string) => string) => ExpenseInsertSchema(t).omit({
-    houseId: true
-});
-export type ExpenseUpdate = z.infer<ReturnType<typeof ExpenseUpdateSchema>>;
-
 //ExpenseFilters
 export const ExpenseFilters = PaginationParams.extend({
     description: z.string().optional(),

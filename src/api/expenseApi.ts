@@ -1,4 +1,4 @@
-import type {Expense, ExpenseInsert, ExpenseSplit, ExpenseUpdate} from "@/types";
+import type {Expense, ExpenseInsert, ExpenseSplit} from "@/types";
 import axiosInstance from "@/services/axiosInstance.ts";
 
 //POST /api/expense - create expense
@@ -8,25 +8,20 @@ export const createExpense =
     return res.data;
     }
 
-//PUT /api/expense/{id} - update expense
-export const updateExpense =
-    async(id: number, data: ExpenseUpdate): Promise<Expense> => {
-    const res = await axiosInstance.put(`/api/expense/${id}`, data);
-    return res.data;
-    }
-
-//DELETE /api/expense/{id} - delete expense
-export const deleteExpense =
-    async(id: number): Promise<void> => {
-       await axiosInstance.delete(`/api/expense/${id}`);
-    }
-
 //PUT /api/expense//splits/{splitId}/paid - mark expenseSplit as paid
 export const markExpenseSplitAsPaid =
     async(splitId : number): Promise<ExpenseSplit> => {
     const res = await
         axiosInstance.put(`/api/expense/splits/${splitId}/paid`);
     return res.data;
+    }
+
+//PUT /api/expense/splits/{splitId}/unpaid - the payer reopens a split that was marked as paid by mistake
+export const markExpenseSplitAsUnpaid =
+    async(splitId : number): Promise<ExpenseSplit> => {
+        const res = await
+            axiosInstance.put(`/api/expense/splits/${splitId}/unpaid`);
+        return res.data;
     }
 
  //GET /api/expense/house/{houseId} - get expenses by house
