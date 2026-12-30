@@ -15,7 +15,7 @@ import InlineError from '@/components/InlineError';
 
 const AdminUsersPage = () => {
     const { t } = useTranslation();
-    const { isSuperAdmin } = useAuth();
+    const { isSuperAdmin, userEmail } = useAuth();
 
     const [users, setUsers] = useState<User[]>([]);
     const [initialLoading, setInitialLoading] = useState(true);
@@ -60,8 +60,13 @@ const AdminUsersPage = () => {
         }
     };
 
-    const handleActivate = (id: number) => setActive(id, true);
-    const handleDeactivate = (id: number) => setActive(id, false);
+    // why activate / deactivate / delete are not allowed for this row; undefined = allowed.
+    // the backend refuses these too, here the admin sees the reason before trying
+    const lockedReason = (user: User): string | undefined => {
+        if (!isSuperAdmin) return t('onlySuperAdminCanDoThis');
+        if (user.email === userEmail) return t('cannotDoThisToOwnAccount');
+        return undefined;
+    };
 
     if (initialLoading) return <LoadingSpinner />;
 
@@ -140,18 +145,19 @@ const AdminUsersPage = () => {
                                     {new Date(u.createdAt).toLocaleDateString(t('locale'))}
                                 </td>
                                 <td className="px-5 py-3 flex gap-2 items-center">
-                                    {u.isActive ? (
-                                        <button onClick={() => handleDeactivate(u.id)} className="text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200">
-                                            {t('deactivate')}
-                                        </button>
-                                    ) : (
-                                        <button onClick={() => handleActivate(u.id)} className="text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200">
-                                            {t('activate')}
-                                        </button>
-                                    )}
+                                    <button
+                                        onClick={() => setActive(u.id, !u.isActive)}
+                                        disabled={!!lockedReason(u)}
+                                        title={lockedReason(u)}
+                                        className="text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                                    >
+                                        {u.isActive ? t('deactivate') : t('activate')}
+                                    </button>
 
                                     <EditUserModal
                                         user={u}
+                                        disabled={!isSuperAdmin}
+                                        disabledTitle={t('onlySuperAdminCanDoThis')}
                                         onUserUpdated={(updated) =>
                                             setUsers(prev => prev.map(x => x.id === updated.id ? updated : x))
                                         }
@@ -162,8 +168,8 @@ const AdminUsersPage = () => {
                                     <ConfirmDeleteModal
                                         title={t('hardDeleteUser')}
                                         message={t('hardDeleteConfirmMessage', { email: u.email })}
-                                        disabled={!isSuperAdmin}
-                                        disabledTitle={t('onlySuperAdminCanDoThis')}
+                                        disabled={!!lockedReason(u)}
+                                        disabledTitle={lockedReason(u)}
                                         onConfirm={async () => {
                                             await hardDeleteUser(u.id);
                                             setUsers(prev => prev.filter(x => x.id !== u.id));

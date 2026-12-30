@@ -13,25 +13,42 @@ import { useTranslation } from 'react-i18next';
 interface EditUserModalProps {
     user: User;
     onUserUpdated: (user: User) => void;
+    disabled?: boolean;
+    disabledTitle?: string;
 }
 
-const EditUserModal = ({ user, onUserUpdated }: EditUserModalProps) => {
+const EditUserModal = ({ user, onUserUpdated, disabled, disabledTitle }: EditUserModalProps) => {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null); // i18n key: updating the user failed
     const [success, setSuccess] = useState(false);
     const [pendingData, setPendingData] = useState<UserAdminUpdate | null>(null);
 
-    const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<UserAdminUpdate>({
+    const currentValues: UserAdminUpdate = {
+        id: user.id,
+        keycloakId: user.keycloakId,
+        email: user.email,
+        phoneNumber: user.phoneNumber,
+        isActive: user.isActive,
+    };
+
+    const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<UserAdminUpdate>({
         resolver: zodResolver(UserAdminUpdateSchema(t)) as never,
-        defaultValues: {
-            id: user.id,
-            keycloakId: user.keycloakId,
-            email: user.email,
-            phoneNumber: user.phoneNumber,
-            isActive: user.isActive,
-        },
+        defaultValues: currentValues,
     });
+
+    const handleOpenChange = (isOpen: boolean) => {
+        setOpen(isOpen);
+        if (isOpen) {
+            // defaultValues are read only once: without this, a user deactivated from the table
+            // would be activated again by saving the old "active" value of the form
+            reset(currentValues);
+        } else {
+            setSubmitError(null);
+            setSuccess(false);
+            setPendingData(null);
+        }
+    };
 
     const performUpdate = async (data: UserAdminUpdate) => {
         setSubmitError(null); // clear a previous failure on a new attempt
@@ -56,9 +73,13 @@ const EditUserModal = ({ user, onUserUpdated }: EditUserModalProps) => {
     };
 
     return (
-        <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o) { setSubmitError(null); setSuccess(false); setPendingData(null); } }}> {/* reopens clean */}
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
-                <button className="text-indigo-400 hover:text-indigo-600" title={t('edit')}>
+                <button
+                    disabled={disabled}
+                    title={disabled ? disabledTitle : t('edit')}
+                    className="text-indigo-400 hover:text-indigo-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                >
                     <Pencil size={16} />
                 </button>
             </DialogTrigger>
