@@ -25,7 +25,7 @@ import useAuth from '@/hooks/useAuth';
 import keycloak from '@/services/keycloakService';
 import { getCurrentRoommate, updateRoommateMe } from '@/api/roommateApi';
 import { getMyHouse, updateHouse } from '@/api/houseApi';
-import {getMe} from '@/api/userApi';
+import {deleteMe, getMe} from '@/api/userApi';
 import { updateUserAvatar } from '@/services/userService';
 import { useTranslation } from 'react-i18next';
 import { AVATARS } from '@/utils/constants';
@@ -35,7 +35,7 @@ import type { Roommate, RoommateUpdate, House } from '@/types';
 import { Link } from 'react-router-dom';
 import InlineError from '@/components/InlineError';
 import SearchSettingsSection from '@/components/search/SearchSettingsSection';
-// import ConfirmDeleteModal from "@/components/ConfirmDeleteModal.tsx";
+import ConfirmDeleteModal from "@/components/ConfirmDeleteModal.tsx";
 
 
 const SettingsModal = () => {
@@ -168,14 +168,11 @@ const SettingsModal = () => {
         }
     };
 
-    // const handleDeactivateAccount = async () => {
-    //     try {
-    //         await deleteMe();
-    //         setTimeout(() => logout(), 500);
-    //     } catch (err) {
-    //         console.error('Deactivate failed:', err);
-    //     }
-    // };
+    // a failure is shown by ConfirmDeleteModal; logout runs only if the account was really closed
+    const handleDeactivateAccount = async () => {
+        await deleteMe();
+        logout();
+    };
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -422,12 +419,13 @@ const SettingsModal = () => {
                             <UserIcon size={16} className="text-orange-400" />
                             <p className="text-sm font-medium text-slate-700">{t('deactivateAccount')}</p>
                         </div>
-                        {/*<ConfirmDeleteModal*/}
-                        {/*    onConfirm={handleDeactivateAccount}*/}
-                        {/*    title={t('deactivateAccount')}*/}
-                        {/*    message={t('deactivateAccountWarning') || 'Are you sure? This will deactivate your account.'}*/}
-                        {/*    triggerIcon={<span className="text-xs px-3 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-500 transition cursor-pointer">{t('deactivate')}</span>}*/}
-                        {/*/>*/}
+                        <ConfirmDeleteModal
+                            onConfirm={handleDeactivateAccount}
+                            title={t('deactivateAccount')}
+                            message={t('deactivateAccountWarning')}
+                            confirmLabel={t('deactivate')}
+                            triggerIcon={<span className="text-xs px-3 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-500 transition cursor-pointer">{t('deactivate')}</span>}
+                        />
                     </div>
 
                     {/* Logout */}

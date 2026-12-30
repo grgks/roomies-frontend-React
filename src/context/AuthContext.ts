@@ -3,6 +3,7 @@ import { createContext } from 'react';
 interface AuthContextType {
     isAuthenticated: boolean;
     isLoading: boolean;
+    isDeactivated: boolean; // valid Keycloak login, but the account is closed in our database
     userEmail: string | undefined;
     hasRoommate: boolean | null;
     roommateId: number | null;

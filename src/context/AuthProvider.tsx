@@ -17,9 +17,16 @@ const tokenLifetimeSeconds = (parsed: KeycloakTokenParsed | undefined, fallback:
     return lifetime > 0 ? lifetime : fallback;
 };
 
+// The backend answers 401 to every request of a closed account. axiosInstance refreshes the token on a 401
+// and tries again, so a 401 that is still here after that is not an expired session.
+// A failed refresh is excluded: that one is a session that really ended.
+const isAccountDeactivated = (err: unknown): boolean =>
+    axios.isAxiosError(err) && err.response?.status === 401 && !err.config?.url?.includes('/api/auth/');
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const [isDeactivated, setIsDeactivated] = useState(false);
     const [userEmail, setUserEmail] = useState<string | undefined>(undefined);
     const [hasRoommate, setHasRoommate] = useState<boolean | null>(null);
     const [roommateId, setRoommateId] = useState<number | null>(null);
@@ -103,12 +110,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 }
 
                 // independent of each other, so they run together instead of one after the other
-                await Promise.all([
+                const [deactivated] = await Promise.all([
                     getMe()
-                        .then(user => setAvatarId(user.avatarId))
-                        .catch(() => { /* avatar is decorative: keep the default */ }),
+                        .then(user => { setAvatarId(user.avatarId); return false; })
+                        .catch((err: unknown) => isAccountDeactivated(err)), // any other failure: keep the default avatar
                     refreshAuth(),
                 ]);
+
+                // isAuthenticated stays false: no page, notification or WebSocket may start for a closed account
+                if (deactivated) {
+                    setIsDeactivated(true);
+                    return;
+                }
 
                 setUserEmail(keycloak.tokenParsed?.email);
 
@@ -160,7 +173,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     return (
         <AuthContext.Provider value={{
-            isAuthenticated, isLoading, userEmail,
+            isAuthenticated, isLoading, isDeactivated, userEmail,
             hasRoommate, roommateId, houseId, avatarId,
             isAdmin, isSuperAdmin,
              login, logout, refreshAuth, setAvatarId

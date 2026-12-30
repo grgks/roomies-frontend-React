@@ -32,6 +32,7 @@ const AdminDashboardPage = lazy(() => import('@/pages/AdminDashboardPage'));
 const AdminRoommatesWithoutHousePage = lazy(() => import('@/pages/AdminRoommatesWithoutHousePage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const SearchProfileSetupPage = lazy(() => import('@/pages/SearchProfileSetupPage'));
+const DeactivatedAccountPage = lazy(() => import('@/pages/DeactivatedAccountPage'));
 
 /**
  * Guards pages that need a logged-in user with a roommate profile.
@@ -41,9 +42,10 @@ const SearchProfileSetupPage = lazy(() => import('@/pages/SearchProfileSetupPage
  * - otherwise: render the page
  */
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-    const { isAuthenticated, isLoading, hasRoommate } = useAuth();
+    const { isAuthenticated, isLoading, isDeactivated, hasRoommate } = useAuth();
     const location = useLocation();
     if (isLoading) return <LoadSpinner />;
+    if (isDeactivated) return <DeactivatedAccountPage />; // before isAuthenticated, which is false for a closed account
     // path + query, e.g. "/inquiries/12" or "/houses/search?city=2"
     if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
     if (hasRoommate === false) return <Navigate to="/complete-profile" />;
@@ -59,9 +61,10 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
  * UI guard only: the backend enforces the roles with @PreAuthorize on every admin endpoint.
  */
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
-    const { isAuthenticated, isLoading, isAdmin } = useAuth();
+    const { isAuthenticated, isLoading, isDeactivated, isAdmin } = useAuth();
     const location = useLocation();
     if (isLoading) return <LoadSpinner />;
+    if (isDeactivated) return <DeactivatedAccountPage />;
     if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
     if (!isAdmin) return <Navigate to="/dashboard" />;
     return <>{children}</>;
@@ -73,8 +76,9 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
  * logged-in user to /login). Public pages (about, privacy, ...) don't use it, so they render immediately.
  */
 const WaitForAuth = ({ children }: { children: React.ReactNode }) => {
-    const { isLoading } = useAuth();
+    const { isLoading, isDeactivated } = useAuth();
     if (isLoading) return <LoadSpinner />;
+    if (isDeactivated) return <DeactivatedAccountPage />;
     return <>{children}</>;
 };
 
