@@ -53,10 +53,12 @@ export const adminGetRoommatesByHouse = async (houseId: number): Promise<AdminRo
 export const adminRemoveRoommateFromHouse = async (
     houseId: number,
     roommateId: number,
-    forceWriteOff: boolean = false
+    forceWriteOff: boolean = false,
+    reason?: string   // required by the backend only when a debt is written off
 ): Promise<void> => {
     await axiosInstance.delete(`/api/admin/houses/${houseId}/roommates/${roommateId}`, {
         params: { forceWriteOff },
+        data: reason ? { reason } : undefined,
     });
 };
 
@@ -94,9 +96,10 @@ export const adminGetAllExpenses = async (filters: ExpenseFilters): Promise<Page
     return res.data;
 };
 
-// DELETE /api/admin/expenses/{id} - delete expense
-export const adminDeleteExpense = async (id: number): Promise<void> => {
-    await axiosInstance.delete(`/api/admin/expenses/${id}`);
+// DELETE /api/admin/expenses/{id} - delete expense, the reason is recorded permanently
+export const adminDeleteExpense = async (id: number, reason: string): Promise<void> => {
+    // axios.delete has no body parameter: it goes in the config as "data"
+    await axiosInstance.delete(`/api/admin/expenses/${id}`, { data: { reason } });
 };
 
 // Rating

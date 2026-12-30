@@ -56,13 +56,6 @@ export const getMyRoommatePreferences = async (): Promise<RoommatePreferences | 
     return res.data;
 };
 
-// GET /api/roommate/preferences/{roommateId}
-export const getRoommatePreferences = async (roommateId: number): Promise<RoommatePreferences | null> => {
-    const res = await axiosInstance.get(`/api/roommate/preferences/${roommateId}`);
-    if (res.status === 204) return null; // No preferences yet
-    return res.data;
-};
-
 // PUT /api/roommate/preferences/me
 export const upsertMyRoommatePreferences = async (data: RoommatePreferencesUpsert): Promise<RoommatePreferences> => {
     const res = await axiosInstance.put('/api/roommate/preferences/me', data);
@@ -75,13 +68,6 @@ export const upsertMyRoommatePreferences = async (data: RoommatePreferencesUpser
 // GET /api/roommate/house-preferences/me
 export const getMyHousePreferences = async (): Promise<HousePreferences | null> => {
     const res = await axiosInstance.get('/api/roommate/house-preferences/me');
-    if (res.status === 204) return null; // No preferences yet
-    return res.data;
-};
-
-// GET /api/roommate/house-preferences/{roommateId}
-export const getHousePreferences = async (roommateId: number): Promise<HousePreferences | null> => {
-    const res = await axiosInstance.get(`/api/roommate/house-preferences/${roommateId}`);
     if (res.status === 204) return null; // No preferences yet
     return res.data;
 };

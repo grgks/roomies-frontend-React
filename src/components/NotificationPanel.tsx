@@ -9,7 +9,8 @@ import type { TFunction } from 'i18next';
 const getNotificationRoute = (notification: Notification): string => {
     switch (notification.type) {
         case 'NEW_MESSAGE':       return '/messages';
-        case 'NEW_EXPENSE_SPLIT': return '/expenses';
+        case 'NEW_EXPENSE_SPLIT':
+        case 'EXPENSE_SPLIT_REOPENED': return '/expenses';
         case 'NEW_INVITATION':    return '/invitations';
         // referenceId = inquiry id for all three inquiry types
         case 'NEW_INQUIRY':
@@ -23,6 +24,7 @@ const getNotificationIcon = (type: Notification['type']) => {
     switch (type) {
         case 'NEW_MESSAGE':       return <MessageCircle size={14} className="text-purple-500" />;
         case 'NEW_EXPENSE_SPLIT': return <Receipt size={14} className="text-green-500" />;
+        case 'EXPENSE_SPLIT_REOPENED': return <Receipt size={14} className="text-red-500" />;
         case 'NEW_INVITATION':    return <Mail size={14} className="text-blue-500" />;
         case 'NEW_INQUIRY':
         case 'INQUIRY_ACCEPTED':
@@ -35,6 +37,7 @@ const NOTIFICATION_TEXTS: Record<Notification['type'], { pattern: RegExp; key: s
     NEW_MESSAGE:       { pattern: /^New message from (?<name>.+)$/, key: 'notificationNewMessage' },
     INQUIRY_MESSAGE:   { pattern: /^New message from (?<name>.+)$/, key: 'notificationNewMessage' },
     NEW_EXPENSE_SPLIT: { pattern: /^New expense: (?<description>.+) — you owe (?<amount>.+)€$/, key: 'notificationNewExpense' },
+    EXPENSE_SPLIT_REOPENED: { pattern: /^Payment not received: (?<description>.+) — you owe (?<amount>.+)€$/, key: 'notificationSplitReopened' },
     NEW_INVITATION:    { pattern: /^New invitation from (?<name>.+)$/, key: 'notificationNewInvitation' },
     NEW_INQUIRY:       { pattern: /^New inquiry from (?<name>.+)$/, key: 'notificationNewInquiry' },
     INQUIRY_ACCEPTED:  { pattern: /^(?<name>.+) replied to your inquiry$/, key: 'notificationInquiryReply' },
