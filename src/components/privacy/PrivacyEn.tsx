@@ -58,7 +58,8 @@ const PrivacyEn = () => {
                         <ul className="flex flex-col gap-1 text-sm text-slate-600 list-disc list-inside">
                             <li>Active accounts: data is retained for the duration of your use</li>
                             <li>Inactive accounts: soft deleted after account deactivation, permanently deleted after 5 years (automated)</li>
-                            <li>You may request deletion at any time via the application</li>
+                            <li>You can deactivate your account from Settings and request permanent deletion at any time by emailing the address in section 5</li>
+                            <li>History of administration actions (e.g. an expense deleted by an administrator): kept permanently for security, using only internal numbers, without names, emails or phone numbers</li>
                         </ul>
                     </section>
 

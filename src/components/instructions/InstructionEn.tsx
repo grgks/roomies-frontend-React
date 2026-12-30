@@ -28,6 +28,8 @@ const InstructionEn = () => {
                             <li>View detailed information about expenses and shares.</li>
                             <li>Mark the share assigned to you as paid.</li>
                             <li>See which shares of your expenses have been paid or remain unpaid by your roommates.</li>
+                            <li>If someone marked their share as paid but you never received the money, set it back to unpaid from the expense details.</li>
+                            <li><strong>Note:</strong> Expenses cannot be edited or deleted once added, so everyone always agrees on who owes what. To correct a mistake, see section 9.</li>
                         </ul>
                     </section>
 
@@ -125,7 +127,7 @@ const InstructionEn = () => {
                             <li>Change your password.</li>
                             <li>Select or change your avatar.</li>
                             <li>Choose whether you want to appear in house owners' roommate searches.</li>
-                            <li>Deactivate or permanently delete your account.</li>
+                            <li>Deactivate your account. You can activate it again the next time you log in. For permanent deletion, please contact us.</li>
                             <li>Change language (English/Greek).</li>
                         </ul>
                     </section>
