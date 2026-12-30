@@ -32,6 +32,8 @@ import ChangeOwnerModal from "@/components/ChangeOwnerModal.tsx";
 import EditAdminRoommateModal from "@/components/EditAdminRoommateModal.tsx";
 import usePageTitle from "@/hooks/usePageTitle.ts";
 import InlineError from "@/components/InlineError.tsx";
+import ReasonField from "@/components/ReasonField.tsx";
+import useAuth from "@/hooks/useAuth.ts";
 import { formatMonthLabel, groupByMonth } from "@/utils/dateGrouping.ts";
 
 type HouseTab = 'roommates' | 'tasks' | 'expenses' | 'ratings' | 'invitations';
@@ -40,6 +42,7 @@ const TABS: HouseTab[] = ['roommates', 'tasks', 'expenses', 'ratings', 'invitati
 
 const AdminDashboardPage = () => {
     const { t } = useTranslation();
+    const { isSuperAdmin } = useAuth();
 
     const [houses, setHouses] = useState<House[]>([]);
     const [initialLoading, setInitialLoading] = useState(true);
@@ -75,6 +78,7 @@ const AdminDashboardPage = () => {
     const [removeConflictMessage, setRemoveConflictMessage] = useState<string | null>(null);
     const [removeSubmitting, setRemoveSubmitting] = useState(false);
     const [removeFailed, setRemoveFailed] = useState(false);
+    const [removeReason, setRemoveReason] = useState(''); // required by the backend when a debt is written off
 
     usePageTitle(t('adminDashboard'))
 
@@ -163,6 +167,7 @@ const AdminDashboardPage = () => {
     const handleRemoveClick = async (roommate: AdminRoommate) => {
         if (expandedHouseId === null) return;
         setRemoveConflictMessage(null);
+        setRemoveReason(''); // never carry the reason of one roommate over to another
         setRemoveFailed(false); // clear a previous failure on a new attempt
         setRemoveTarget(roommate);
         try {
@@ -172,8 +177,8 @@ const AdminDashboardPage = () => {
             setRemoveTarget(null);
         } catch (err) {
             if (axios.isAxiosError(err) && err.response?.status === 409) {
-                // unpaid splits exist - show the backend message and ask for confirmation to force write-off
-                setRemoveConflictMessage(err.response.data?.message ?? t('roommateHasUnpaidSplits'));
+                // unpaid splits exist. Asking for a reason and a confirmation to force write-off
+                setRemoveConflictMessage(t('roommateHasUnpaidSplits')); // the backend text is technical and only in English
             } else {
                 setRemoveTarget(null);
                 console.error('Could not remove roommate', err);
@@ -188,7 +193,7 @@ const AdminDashboardPage = () => {
         setRemoveSubmitting(true);
         setRemoveFailed(false);
         try {
-            await adminRemoveRoommateFromHouse(expandedHouseId, removeTarget.id, true);
+            await adminRemoveRoommateFromHouse(expandedHouseId, removeTarget.id, true, removeReason.trim());
             setRoommatesInHouse(prev => prev.filter(r => r.id !== removeTarget.id));
         } catch (err) {
             // same handling as the non-409 branch of handleRemoveClick: no unhandled rejection, roommate stays in the list
@@ -332,6 +337,8 @@ const AdminDashboardPage = () => {
                                         {/* delete house */}
                                         <td className="px-5 py-3">
                                             <ConfirmDeleteModal
+                                                disabled={!isSuperAdmin}
+                                                disabledTitle={t('onlySuperAdminCanDoThis')}
                                                 onConfirm={async () => {
                                                     await adminDeleteHouse(house.id);
                                                     setHouses(prev => prev.filter(h => h.id !== house.id));
@@ -458,8 +465,9 @@ const AdminDashboardPage = () => {
                                                                                 <ConfirmDeleteModal
                                                                                     title={t('deleteExpense')}
                                                                                     message={t('deleteExpenseConfirmMessage')}
-                                                                                    onConfirm={async () => {
-                                                                                        await adminDeleteExpense(expense.id);
+                                                                                    requireReason
+                                                                                    onConfirm={async (reason) => {
+                                                                                        await adminDeleteExpense(expense.id, reason);
                                                                                         setExpensesInHouse(prev => prev.filter(x => x.id !== expense.id));
                                                                                     }}
                                                                                 />
@@ -563,11 +571,12 @@ const AdminDashboardPage = () => {
                     <div className="bg-white rounded-xl p-6 max-w-md flex flex-col gap-4">
                         <h3 className="font-semibold text-slate-800">{t('unsettledExpenses')}</h3>
                         <p className="text-sm text-slate-600">{removeConflictMessage}</p>
+                        <ReasonField value={removeReason} onChange={setRemoveReason} />
                         <div className="flex gap-2 justify-end">
                             <Button variant="outline" onClick={() => { setRemoveTarget(null); setRemoveConflictMessage(null); }}>
                                 {t('cancel')}
                             </Button>
-                            <Button variant="destructive" disabled={removeSubmitting} onClick={handleForceWriteOffConfirm}>
+                            <Button variant="destructive" disabled={removeSubmitting || !removeReason.trim()} onClick={handleForceWriteOffConfirm}>
                                 {removeSubmitting ? t('removing') : t('forceRemoveAndWriteOff')}
                             </Button>
                         </div>
