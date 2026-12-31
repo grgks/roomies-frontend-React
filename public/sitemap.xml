@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <!-- Public pages only: protected/admin routes redirect to /login -->
+    <url>
+        <loc>https://www.theroommies.gr/login</loc>
+    </url>
+    <url>
+        <loc>https://www.theroommies.gr/about</loc>
+    </url>
+    <url>
+        <loc>https://www.theroommies.gr/instructions</loc>
+    </url>
+    <url>
+        <loc>https://www.theroommies.gr/contact</loc>
+    </url>
+    <url>
+        <loc>https://www.theroommies.gr/privacy</loc>
+    </url>
+    <url>
+        <loc>https://www.theroommies.gr/terms</loc>
+    </url>
+</urlset>
