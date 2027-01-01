@@ -127,7 +127,8 @@ const InstructionEn = () => {
                             <li>Change your password.</li>
                             <li>Select or change your avatar.</li>
                             <li>Choose whether you want to appear in house owners' roommate searches.</li>
-                            <li>Deactivate your account. You can activate it again the next time you log in. For permanent deletion, please contact us.</li>
+                            <li>Deactivate your account. You can activate it again the next time you log in.</li>
+                            <li>Delete your account permanently. You will need to log in again to confirm. <strong>The deletion cannot be undone.</strong></li>
                             <li>Change language (English/Greek).</li>
                         </ul>
                     </section>

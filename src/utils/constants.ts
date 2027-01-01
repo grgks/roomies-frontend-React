@@ -39,13 +39,13 @@ export const AVATARS = [
 ] as const;
 
 export const PRIVACY_POLICY_LAST_UPDATED = {
-    el: "30 Δεκεμβρίου 2026",
-    en: "December 30, 2026",
+    el: "1 Ιανουαρίου 2027",
+    en: "January 1, 2027",
 };
 
 export const TERMS_LAST_UPDATED = {
-    el: "18 Δεκεμβρίου 2026",
-    en: "December 18, 2026",
+    el: "1 Ιανουαρίου 2027",
+    en: "January 1, 2027",
 };
 
 export const APPLICATION_EMAIL = "theroomiesprod@outlook.com";
@@ -54,3 +54,7 @@ export const CREATOR_GITHUB_URL = "https://github.com/grgks";   // full URL. use
 export const CREATOR_GITHUB_LABEL = "github.com/grgks";         // display text (Contact page)
 
 export const CREATOR_LINKEDIN_URL = "https://www.linkedin.com/in/giorgos-k-dev/";   // full URL. used directly as href
+
+// DeleteAccountModal opens from the URL, so it also opens after the redirect back from Keycloak
+export const DELETE_ACCOUNT_PATH = '/dashboard?deleteAccount=start';
+export const ACCOUNT_DELETED_PATH = '/login?deleteAccount=done';

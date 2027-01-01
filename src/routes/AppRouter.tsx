@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import useAuth from "@/hooks/useAuth.ts";
 import LoadSpinner from "@/components/LoadSpinner.tsx";
 import useScrollToTop from "@/hooks/useScrollToTop.ts";
@@ -33,6 +33,8 @@ const AdminRoommatesWithoutHousePage = lazy(() => import('@/pages/AdminRoommates
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const SearchProfileSetupPage = lazy(() => import('@/pages/SearchProfileSetupPage'));
 const DeactivatedAccountPage = lazy(() => import('@/pages/DeactivatedAccountPage'));
+const DeleteAccountModal = lazy(() => import('@/components/DeleteAccountModal'));
+const DeleteAccountPage = lazy(() => import('@/pages/DeleteAccountPage'));
 
 /**
  * Guards pages that need a logged-in user with a roommate profile.
@@ -87,9 +89,11 @@ const AppRouter = () => {
     // No global spinner: public pages render right away (fast LCP).
     // ProtectedRoute, AdminRoute and WaitForAuth wait for auth init themselves.
     const { isAuthenticated, hasRoommate } = useAuth();
+    const [searchParams] = useSearchParams();
 
     return (
-        <Suspense fallback={<LoadSpinner />}>
+        <>
+            <Suspense fallback={<LoadSpinner />}>
         <Routes>
             {/* Public */}
             <Route path="/login" element={
@@ -146,6 +150,9 @@ const AppRouter = () => {
             <Route path="/tasks" element={
                 <ProtectedRoute><TaskPage /></ProtectedRoute>} />
 
+            <Route path="/delete-account" element={
+                <DeleteAccountPage />} />
+
             <Route path="/privacy" element={
                 <PrivacyPage />} />
 
@@ -185,7 +192,12 @@ const AppRouter = () => {
             {/* Catch-all 404: only one "*" route, otherwise the first one always wins */}
             <Route path="*" element={<NotFoundPage />} />
         </Routes>
-        </Suspense>
+            </Suspense>
+            {/* own Suspense: while it loads, the page behind it must stay and not turn into a spinner */}
+            {searchParams.has('deleteAccount') && (
+                <Suspense fallback={null}><DeleteAccountModal /></Suspense>
+            )}
+        </>
     );
 };
 

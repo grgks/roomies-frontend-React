@@ -20,7 +20,8 @@ const LoginPage = () => {
     const { t, i18n } = useTranslation();
 
     const toggleLanguage = () => {
-        i18n.changeLanguage(i18n.language === 'el' ? 'en' : 'el')
+        // startsWith: a new browser reports "el-GR", not "el"
+        i18n.changeLanguage(i18n.language.startsWith('el') ? 'en' : 'el')
             .catch(err => console.error('Could not change language', err)); // same as SettingsModal
     };
 
@@ -80,7 +81,7 @@ const LoginPage = () => {
                 <button
                     onClick={toggleLanguage}
                     className="text-xs px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white font-medium transition cursor-pointer">
-                    {i18n.language === 'el' ? 'EN' : 'EL'}
+                    {i18n.language.startsWith('el') ? 'EN' : 'EL'}
                 </button>
             </div>
             <div className="bg-white/20 backdrop-blur-md rounded-2xl shadow-lg p-10 flex flex-col items-center gap-6 min-w-[320px]">

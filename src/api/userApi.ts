@@ -18,6 +18,12 @@ export const deleteMe = async (): Promise<void> => {
     await axiosInstance.delete('/api/users/me');
 };
 
+// DELETE /api/users/me/permanent - erase the account for good (GDPR), needs a login of the last 5 minutes.
+// 403: old login, admin, or account closed by an admin
+export const deleteMePermanently = async (): Promise<void> => {
+    await axiosInstance.delete('/api/users/me/permanent');
+};
+
 //UPDATE /api/users/me - update current user
 export const updateMe = async (data: UserUpdate): Promise<User> => {
     const response = await axiosInstance.put('/api/users/me', data);

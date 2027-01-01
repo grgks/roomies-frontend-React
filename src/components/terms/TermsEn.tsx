@@ -76,7 +76,7 @@ const TermsEn = () => {
                     <section>
                         <h2 className="text-lg font-semibold text-slate-700 mb-2">7. Termination</h2>
                         <p className="text-sm text-slate-600 leading-relaxed">
-                            You may deactivate your account at any time from the application Settings, and request its permanent deletion by emailing the address in section 10. We reserve the right to suspend accounts that violate these terms.
+                            You may deactivate or permanently delete your account at any time from the application Settings. Permanent deletion cannot be undone. We reserve the right to suspend accounts that violate these terms. To delete a suspended account, email the address in section 10.
                         </p>
                     </section>
 

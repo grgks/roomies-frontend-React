@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { reactivateMe } from '@/api/userApi';
 import useAuth from '@/hooks/useAuth.ts';
 import usePageTitle from '@/hooks/usePageTitle.ts';
+import {DELETE_ACCOUNT_PATH} from "@/utils/constants.ts";
 
 const DeactivatedAccountPage = () => {
     const { t } = useTranslation();
@@ -46,6 +47,12 @@ const DeactivatedAccountPage = () => {
                     </Link>
                     <Button variant="outline" onClick={logout}>{t('logout')}</Button>
                 </div>
+
+                {/* apart from the buttons above, so it is not pressed by mistake instead of "activate" */}
+                <Link to={DELETE_ACCOUNT_PATH} className="text-xs text-red-500 hover:text-red-600 underline">
+                    {t('deleteAccount')}
+                </Link>
+
             </div>
         </div>
     );
