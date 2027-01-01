@@ -39,13 +39,13 @@ export const AVATARS = [
 ] as const;
 
 export const PRIVACY_POLICY_LAST_UPDATED = {
-    el: "30 Δεκεμβρίου 2026",
-    en: "December 30, 2026",
+    el: "1 Ιανουαρίου 2027",
+    en: "January 1, 2027",
 };
 
 export const TERMS_LAST_UPDATED = {
-    el: "18 Δεκεμβρίου 2026",
-    en: "December 18, 2026",
+    el: "1 Ιανουαρίου 2027",
+    en: "January 1, 2027",
 };
 
 export const APPLICATION_EMAIL = "theroomiesprod@outlook.com";
