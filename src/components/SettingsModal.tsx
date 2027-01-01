@@ -17,7 +17,8 @@ import {
     Pencil,
     User as UserIcon,
     CircleHelp,
-    Home
+    Home,
+    Trash2
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -28,7 +29,7 @@ import { getMyHouse, updateHouse } from '@/api/houseApi';
 import {deleteMe, getMe} from '@/api/userApi';
 import { updateUserAvatar } from '@/services/userService';
 import { useTranslation } from 'react-i18next';
-import { AVATARS } from '@/utils/constants';
+import { AVATARS, DELETE_ACCOUNT_PATH } from '@/utils/constants';
 import { Gender } from '@/types/enums';
 import { RoommateUpdateSchema } from '@/types';
 import type { Roommate, RoommateUpdate, House } from '@/types';
@@ -54,9 +55,11 @@ const SettingsModal = () => {
     const [actionError, setActionError] = useState<string | null>(null); // i18n key: avatar / house visibility failed
 
 
-    const { logout, userEmail, setAvatarId } = useAuth();
+    const { logout, userEmail, setAvatarId, isAdmin } = useAuth();
 
     const { t, i18n } = useTranslation();
+    // startsWith: a new browser reports "el-GR", not "el". Same check as PrivacyPage
+    const isGreek = i18n.language.startsWith('el');
 
     const {
         register: registerProfile,
@@ -115,7 +118,7 @@ const SettingsModal = () => {
         : userEmail?.[0]?.toUpperCase() ?? '?';
 
     const toggleLanguage = () => {
-        i18n.changeLanguage(i18n.language === 'el' ? 'en' : 'el')
+        i18n.changeLanguage(isGreek ? 'en' : 'el')
             .catch(err => console.error('Could not change language', err)); // the current language simply stays
     };
 
@@ -384,14 +387,14 @@ const SettingsModal = () => {
                             <div>
                                 <p className="text-sm font-medium text-slate-700">{t('language')}</p>
                                 <p className="text-xs text-slate-400">
-                                    {i18n.language === 'el' ? 'Ελληνικά' : 'English'}
+                                    {isGreek ? 'Ελληνικά' : 'English'}
                                 </p>
                             </div>
                         </div>
                         <button
                             onClick={toggleLanguage}
                             className="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition cursor-pointer">
-                            {i18n.language === 'el' ? 'EN' : 'EL'}
+                            {isGreek ? 'EN' : 'EL'}
                         </button>
                     </div>
 
@@ -427,6 +430,23 @@ const SettingsModal = () => {
                             triggerIcon={<span className="text-xs px-3 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-500 transition cursor-pointer">{t('deactivate')}</span>}
                         />
                     </div>
+
+                    {/* Delete Account. Opens DeleteAccountModal through the URL. Hidden from admins: the backend refuses them */}
+                    {!isAdmin && (
+                        <div className="flex items-center justify-between py-2 border-t">
+                            <div className="flex items-center gap-3">
+                                <Trash2 size={16} className="text-red-400" />
+                                <p className="text-sm font-medium text-slate-700">{t('deleteAccount')}</p>
+                            </div>
+                            <Link
+                                to={DELETE_ACCOUNT_PATH}
+                                onClick={() => setOpen(false)}
+                                className="text-xs px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-500 transition cursor-pointer whitespace-nowrap"
+                            >
+                                {t('deletePermanently')}
+                            </Link>
+                        </div>
+                    )}
 
                     {/* Logout */}
                     <div className="flex items-center justify-between py-2 pt-3 border-t">
