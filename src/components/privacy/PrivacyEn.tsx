@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import {APPLICATION_EMAIL, PRIVACY_POLICY_LAST_UPDATED} from "@/utils/constants.ts";
 
 const PrivacyEn = () => {
@@ -57,8 +58,10 @@ const PrivacyEn = () => {
                         <h2 className="text-lg font-semibold text-slate-700 mb-2">4. Data Retention</h2>
                         <ul className="flex flex-col gap-1 text-sm text-slate-600 list-disc list-inside">
                             <li>Active accounts: data is retained for the duration of your use</li>
-                            <li>Inactive accounts: soft deleted after account deactivation, permanently deleted after 5 years (automated)</li>
-                            <li>You can deactivate your account from Settings and request permanent deletion at any time by emailing the address in section 5</li>
+                            {/* 2 years = RETENTION_YEARS in InactiveUserCleanupScheduler (backend): change both together */}
+                            <li>Deactivated accounts: kept closed and permanently deleted after 2 years (automated monthly check)</li>
+                            <li>You can deactivate or permanently delete your account from Settings at any time. If you cannot log in, see the <Link to="/delete-account" className="text-indigo-600 hover:underline">account deletion page</Link></li>
+                            <li>After permanent deletion, the expenses stay without your name, because your roommates need them for their accounts. The house and its photos stay for as long as other roommates live in it</li>
                             <li>History of administration actions (e.g. an expense deleted by an administrator): kept permanently for security, using only internal numbers, without names, emails or phone numbers</li>
                         </ul>
                     </section>
