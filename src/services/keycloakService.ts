@@ -28,4 +28,24 @@ export const initKeycloak = (): Promise<boolean> => {
     return initPromise;
 };
 
+// The backend accepts an account deletion up to 5 minutes after the login (UserServiceImpl).
+// One minute less here, so there is time to read the final step before pressing the button.
+const RECENT_LOGIN_SECONDS = 4 * 60;
+
+// auth_time: when the user typed the password. It does not change on a token refresh.
+// UI only: it decides which button to show, the backend checks it again.
+export const hasRecentLogin = (): boolean => {
+    const authTime = keycloak.tokenParsed?.auth_time;
+    if (!authTime) return false;
+    // timeSkew = device clock - Keycloak clock, so a wrong clock on the device does not matter
+    const serverNow = Date.now() / 1000 - (keycloak.timeSkew ?? 0);
+    return serverNow - authTime < RECENT_LOGIN_SECONDS;
+};
+
+// prompt 'login': Keycloak asks for the password even though the session is still open
+export const loginAgain = (returnTo: string): void => {
+    keycloak.login({ prompt: 'login', redirectUri: window.location.origin + returnTo })
+        .catch(err => console.error('Keycloak login redirect failed', err)); // rare: only builds the URL and redirects
+};
+
 export default keycloak;

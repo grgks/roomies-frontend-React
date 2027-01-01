@@ -54,3 +54,7 @@ export const CREATOR_GITHUB_URL = "https://github.com/grgks";   // full URL. use
 export const CREATOR_GITHUB_LABEL = "github.com/grgks";         // display text (Contact page)
 
 export const CREATOR_LINKEDIN_URL = "https://www.linkedin.com/in/giorgos-k-dev/";   // full URL. used directly as href
+
+// DeleteAccountModal opens from the URL, so it also opens after the redirect back from Keycloak
+export const DELETE_ACCOUNT_PATH = '/dashboard?deleteAccount=start';
+export const ACCOUNT_DELETED_PATH = '/login?deleteAccount=done';
